@@ -34,9 +34,9 @@
 	<string>Location is needed to set asset positions and verify work area</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>Location is needed for geofence monitoring</string>
-	<key>NSFaceIDUsageDescription</key>
-	<string>Face ID provides secure sign-in</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>This app needs access to save images for assets and reports</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>CAFM Field uses Face ID to securely sign you in.</string>
 </dict>
 </plist>

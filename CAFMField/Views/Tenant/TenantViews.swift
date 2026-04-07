@@ -1,7 +1,7 @@
-
 import SwiftUI
 import FirebaseCore
 import FirebaseFirestore
+import PhotosUI
 
 // MARK: - Tenant Tab View
 struct TenantTabView: View {
@@ -22,7 +22,6 @@ struct TenantTabView: View {
             TenantNotificationsView(vm: vm)
                 .tabItem { Label("Alerts",   systemImage: "bell.fill") }
         }
-        // Note: Profile is accessed via the avatar button in the dashboard header.
     }
 }
 
@@ -35,7 +34,6 @@ struct TenantDashboardView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 24) {
-
                     // MARK: Header with profile avatar
                     HStack {
                         VStack(alignment: .leading, spacing: 4) {
@@ -45,7 +43,6 @@ struct TenantDashboardView: View {
                                 .font(.title2.bold())
                         }
                         Spacer()
-                        // Tap avatar to open profile sheet (contains logout)
                         ProfileAvatarButton()
                             .environmentObject(authVM)
                     }
@@ -88,6 +85,52 @@ struct TenantDashboardView: View {
             .refreshable { await vm.loadDashboard() }
             .task { await vm.loadDashboard() }
         }
+    }
+}
+
+// MARK: - Work Request Row View
+struct WorkRequestRowView: View {
+    let request: WorkRequest
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(request.requestNumber)
+                    .font(.subheadline.weight(.semibold))
+                Spacer()
+                PriorityBadge(priority: request.priority)
+            }
+            
+            HStack(spacing: 16) {
+                if let created = request.createdAt?.dateValue() {
+                    Label(
+                        created.formatted(date: .abbreviated, time: .shortened),
+                        systemImage: "clock"
+                    )
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+                }
+                
+                if let assetName = request.assetName {
+                    Label(assetName, systemImage: "wrench.fill")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+            
+            Text(request.description)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
+            
+            HStack {
+                StatusBadge.forRequestStatus(request.status)
+                Spacer()
+            }
+        }
+        .padding(14)
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
     }
 }
 

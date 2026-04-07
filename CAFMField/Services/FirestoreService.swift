@@ -394,4 +394,186 @@ class FirestoreService {
             try await db.collection("users").document(uid).updateData(data)
         }
     
+    // MARK: - Asset Categories
+ 
+    func createAssetCategory(_ category: AssetCategory) async throws -> String {
+        let ref = try db.collection("assetCategories").addDocument(from: category)
+        return ref.documentID
+    }
+ 
+    func fetchAssetCategories() async throws -> [AssetCategory] {
+        let snap = try await db.collection("assetCategories")
+            .whereField("isActive", isEqualTo: true)
+            .order(by: "createdAt", descending: true)
+            .getDocuments()
+        return snap.documents.compactMap { try? $0.data(as: AssetCategory.self) }
+    }
+ 
+    func updateAssetCategory(_ category: AssetCategory) async throws {
+        guard let id = category.id else { return }
+        try db.collection("assetCategories").document(id).setData(from: category, merge: true)
+    }
+ 
+    func deleteAssetCategory(id: String) async throws {
+        try await db.collection("assetCategories").document(id).updateData(["isActive": false])
+    }
+ 
+    // MARK: - Inventory
+ 
+    func createInventoryItem(_ item: InventoryItem) async throws -> String {
+        let ref = try db.collection("inventory").addDocument(from: item)
+        return ref.documentID
+    }
+ 
+    func fetchInventoryItems() async throws -> [InventoryItem] {
+        let snap = try await db.collection("inventory")
+            .whereField("isActive", isEqualTo: true)
+            .order(by: "createdAt", descending: true)
+            .getDocuments()
+        return snap.documents.compactMap { try? $0.data(as: InventoryItem.self) }
+    }
+ 
+    func updateInventoryItem(_ item: InventoryItem) async throws {
+        guard let id = item.id else { return }
+        var data: [String: Any] = [
+            "name": item.name,
+            "sku": item.sku,
+            "quantity": item.quantity,
+            "unit": item.unit,
+            "minimumStock": item.minimumStock,
+            "category": item.category,
+            "location": item.location,
+            "isActive": item.isActive,
+            "updatedAt": FieldValue.serverTimestamp()
+        ]
+        if let notes = item.notes { data["notes"] = notes }
+        try await db.collection("inventory").document(id).updateData(data)
+    }
+ 
+    func deleteInventoryItem(id: String) async throws {
+        try await db.collection("inventory").document(id).updateData([
+            "isActive": false,
+            "updatedAt": FieldValue.serverTimestamp()
+        ])
+    }
+ 
+    // MARK: - KPI Configs
+ 
+    func fetchKPIConfigs() async throws -> [KPIConfig] {
+        let snap = try await db.collection("kpiConfigs").getDocuments()
+        return snap.documents.compactMap { try? $0.data(as: KPIConfig.self) }
+    }
+ 
+    func saveKPIConfig(_ config: KPIConfig) async throws {
+        // Upsert by priority
+        let snap = try await db.collection("kpiConfigs")
+            .whereField("priority", isEqualTo: config.priority)
+            .getDocuments()
+ 
+        if let existing = snap.documents.first {
+            try await existing.reference.updateData([
+                "responseTimeMinutes": config.responseTimeMinutes,
+                "resolutionTimeMinutes": config.resolutionTimeMinutes
+            ])
+        } else {
+            _ = try db.collection("kpiConfigs").addDocument(from: config)
+        }
+    }
+ 
+    // MARK: - Paginated Assets
+ 
+    func fetchAssetsPaginated(contractId: String, page: Int, pageSize: Int = 10) async throws -> [Asset] {
+        var query: Query = db.collection("assets")
+            .whereField("contractId", isEqualTo: contractId)
+            .order(by: "createdAt", descending: true)
+            .limit(to: pageSize)
+ 
+        if page > 1 {
+            let skipCount = (page - 1) * pageSize
+            let allDocs = try await db.collection("assets")
+                .whereField("contractId", isEqualTo: contractId)
+                .order(by: "createdAt", descending: true)
+                .limit(to: skipCount)
+                .getDocuments()
+            if let lastDoc = allDocs.documents.last {
+                query = db.collection("assets")
+                    .whereField("contractId", isEqualTo: contractId)
+                    .order(by: "createdAt", descending: true)
+                    .start(afterDocument: lastDoc)
+                    .limit(to: pageSize)
+            }
+        }
+ 
+        let snap = try await query.getDocuments()
+        return snap.documents.compactMap { try? $0.data(as: Asset.self) }
+    }
+ 
+    func getAssetCount(contractId: String) async throws -> Int {
+        let snap = try await db.collection("assets")
+            .whereField("contractId", isEqualTo: contractId)
+            .getDocuments()
+        return snap.count
+    }
+ 
+    // MARK: - Paginated Work Requests
+ 
+    func fetchWorkRequestsPaginated(page: Int, pageSize: Int = 10, status: RequestStatus? = nil) async throws -> [WorkRequest] {
+        var baseQuery: Query = db.collection("workRequests")
+            .order(by: "createdAt", descending: true)
+ 
+        if let s = status {
+            baseQuery = db.collection("workRequests")
+                .whereField("status", isEqualTo: s.rawValue)
+                .order(by: "createdAt", descending: true)
+        }
+ 
+        if page > 1 {
+            let skipCount = (page - 1) * pageSize
+            let allDocs = try await baseQuery.limit(to: skipCount).getDocuments()
+            if let lastDoc = allDocs.documents.last {
+                let snap = try await baseQuery
+                    .start(afterDocument: lastDoc)
+                    .limit(to: pageSize)
+                    .getDocuments()
+                return snap.documents.compactMap { try? $0.data(as: WorkRequest.self) }
+            }
+        }
+ 
+        let snap = try await baseQuery.limit(to: pageSize).getDocuments()
+        return snap.documents.compactMap { try? $0.data(as: WorkRequest.self) }
+    }
+ 
+    // MARK: - Dashboard Stats by Contract
+ 
+    func getWorkRequestCount(contractId: String) async throws -> Int {
+        let snap = try await db.collection("workRequests")
+            .whereField("contractId", isEqualTo: contractId)
+            .getDocuments()
+        return snap.count
+    }
+ 
+    func getWorkOrderCount(contractId: String) async throws -> Int {
+        let snap = try await db.collection("workOrders")
+            .whereField("contractId", isEqualTo: contractId)
+            .getDocuments()
+        return snap.count
+    }
+ 
+    func getAssetCountForContract(contractId: String) async throws -> Int {
+        let snap = try await db.collection("assets")
+            .whereField("contractId", isEqualTo: contractId)
+            .getDocuments()
+        return snap.count
+    }
+ 
+    func fetchRecentWorkRequests(contractId: String, limit: Int = 5) async throws -> [WorkRequest] {
+        let snap = try await db.collection("workRequests")
+            .whereField("contractId", isEqualTo: contractId)
+            .order(by: "createdAt", descending: true)
+            .limit(to: limit)
+            .getDocuments()
+        return snap.documents.compactMap { try? $0.data(as: WorkRequest.self) }
+    }
+
+    
 }

@@ -64,4 +64,29 @@ class NetworkMonitor: ObservableObject {
     deinit {
         monitor.cancel()
     }
+    
+    
+    func syncPendingApprovals() async {
+        let pending = CoreDataService.shared.getPendingApprovals()
+        guard !pending.isEmpty else { return }
+
+        for approval in pending {
+            do {
+                let status: RequestStatus = approval.approved ? .APPROVED : .REJECTED
+                try await FirestoreService.shared.updateWorkRequestStatus(
+                    id: approval.requestId,
+                    status: status,
+                    reviewedBy: "offline-sync",
+                    comment: approval.comment ?? ""
+                )
+            } catch {
+                print("Approval sync failed for \(approval.requestId): \(error)")
+                return
+            }
+        }
+
+        CoreDataService.shared.markAllApprovalsSynced()
+        print("✅ Synced \(pending.count) pending approvals")
+    }
+
 }

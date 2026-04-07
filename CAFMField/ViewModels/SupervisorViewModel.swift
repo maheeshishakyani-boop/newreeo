@@ -315,4 +315,148 @@ class SupervisorViewModel: ObservableObject {
         successMessage = msg; showSuccess = true
         print("✅ \(msg)")
     }
+    
+    
+    @MainActor
+        func loadAssetCategories() async -> [AssetCategory] {
+            do {
+                return try await FirestoreService.shared.fetchAssetCategories()
+            } catch {
+                errorMessage = error.localizedDescription; showError = true
+                return []
+            }
+        }
+     
+        @MainActor
+        func saveAssetCategory(name: String, icon: String, colorHex: String, description: String?, existing: AssetCategory? = nil) async {
+            isLoading = true
+            do {
+                if var c = existing {
+                    c.name = name
+                    c.icon = icon
+                    c.colorHex = colorHex
+                    c.description = description
+                    try await FirestoreService.shared.updateAssetCategory(c)
+                    successMessage = "Category updated"; showSuccess = true
+                } else {
+                    let currentUID = Auth.auth().currentUser?.uid ?? ""
+                    let c = AssetCategory(
+                        name: name, icon: icon, colorHex: colorHex,
+                        description: description, createdBy: currentUID
+                    )
+                    _ = try await FirestoreService.shared.createAssetCategory(c)
+                    successMessage = "Category created"; showSuccess = true
+                }
+            } catch {
+                errorMessage = error.localizedDescription; showError = true
+            }
+            isLoading = false
+        }
+     
+        @MainActor
+        func deleteAssetCategory(id: String) async {
+            do {
+                try await FirestoreService.shared.deleteAssetCategory(id: id)
+            } catch {
+                errorMessage = error.localizedDescription; showError = true
+            }
+        }
+     
+        // MARK: - Inventory
+     
+        @MainActor
+        func loadInventory() async -> [InventoryItem] {
+            do {
+                return try await FirestoreService.shared.fetchInventoryItems()
+            } catch {
+                errorMessage = error.localizedDescription; showError = true
+                return []
+            }
+        }
+     
+        @MainActor
+        func saveInventoryItem(_ item: InventoryItem) async {
+            isLoading = true
+            do {
+                if item.id != nil {
+                    try await FirestoreService.shared.updateInventoryItem(item)
+                    successMessage = "Item updated"; showSuccess = true
+                } else {
+                    _ = try await FirestoreService.shared.createInventoryItem(item)
+                    successMessage = "Item created"; showSuccess = true
+                }
+            } catch {
+                errorMessage = error.localizedDescription; showError = true
+            }
+            isLoading = false
+        }
+     
+        @MainActor
+        func deleteInventoryItem(id: String) async {
+            do {
+                try await FirestoreService.shared.deleteInventoryItem(id: id)
+            } catch {
+                errorMessage = error.localizedDescription; showError = true
+            }
+        }
+     
+        // MARK: - KPI
+     
+        @MainActor
+        func loadKPIConfigs() async -> [KPIConfig] {
+            do {
+                return try await FirestoreService.shared.fetchKPIConfigs()
+            } catch {
+                errorMessage = error.localizedDescription; showError = true
+                return []
+            }
+        }
+     
+        @MainActor
+        func saveKPIConfig(_ config: KPIConfig) async {
+            do {
+                try await FirestoreService.shared.saveKPIConfig(config)
+                successMessage = "KPI config saved"; showSuccess = true
+            } catch {
+                errorMessage = error.localizedDescription; showError = true
+            }
+        }
+     
+        func evaluateKPI(for order: WorkOrder, configs: [KPIConfig]) -> KPIResult {
+            let config = configs.first { $0.priority == order.priority.rawValue }
+            let responseMet = (order.responseTimeMinutes ?? .infinity) <= (config?.responseTimeMinutes ?? .infinity)
+            let resolutionMet = (order.resolutionTimeMinutes ?? .infinity) <= (config?.resolutionTimeMinutes ?? .infinity)
+            return KPIResult(
+                workOrder: order,
+                config: config,
+                responseTimeMet: responseMet,
+                resolutionTimeMet: resolutionMet,
+                overallMet: responseMet && resolutionMet
+            )
+        }
+     
+        // MARK: - Contract-based Dashboard Stats
+     
+        @MainActor
+        func loadContractStats(contractId: String) async -> (workRequests: Int, workOrders: Int, assets: Int) {
+            do {
+                let wr = try await FirestoreService.shared.getWorkRequestCount(contractId: contractId)
+                let wo = try await FirestoreService.shared.getWorkOrderCount(contractId: contractId)
+                let assets = try await FirestoreService.shared.getAssetCountForContract(contractId: contractId)
+                return (wr, wo, assets)
+            } catch {
+                return (0, 0, 0)
+            }
+        }
+     
+        @MainActor
+        func loadRecentWorkRequests(contractId: String) async -> [WorkRequest] {
+            do {
+                return try await FirestoreService.shared.fetchRecentWorkRequests(contractId: contractId, limit: 5)
+            } catch {
+                return []
+            }
+        }
+    
+    
 }
