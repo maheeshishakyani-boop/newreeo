@@ -2,19 +2,12 @@
 //  InventoryManagementViews.swift
 //  CAFMField
 //
-//  Created by maheeshi on 18/01/1405 AP.
-//
-
-//
-//  InventoryManagementViews.swift
-//  CAFMField
-//
-//  Location: Views/Supervisor/InventoryManagementViews.swift
+//  Full CRUD: create, view list, edit inline, delete, search, pagination
+//  FIXED: toolbar ambiguity
 //
 
 import SwiftUI
-
-// MARK: - Inventory Management View
+import FirebaseAuth
 
 struct InventoryManagementView: View {
     @ObservedObject var vm: SupervisorViewModel
@@ -25,7 +18,7 @@ struct InventoryManagementView: View {
     @State private var currentPage = 1
     private let pageSize = 10
 
-    private var filteredItems: [InventoryItem] {
+    private var filtered: [InventoryItem] {
         if searchText.isEmpty { return items }
         return items.filter {
             $0.name.localizedCaseInsensitiveContains(searchText) ||
@@ -34,121 +27,113 @@ struct InventoryManagementView: View {
         }
     }
 
-    private var pagedItems: [InventoryItem] {
-        let start = (currentPage - 1) * pageSize
-        let end = min(start + pageSize, filteredItems.count)
-        guard start < filteredItems.count else { return [] }
-        return Array(filteredItems[start..<end])
+    private var paged: [InventoryItem] {
+        let s = (currentPage - 1) * pageSize
+        let e = min(s + pageSize, filtered.count)
+        guard s < filtered.count else { return [] }
+        return Array(filtered[s..<e])
     }
 
     private var totalPages: Int {
-        max(1, Int(ceil(Double(filteredItems.count) / Double(pageSize))))
+        max(1, Int(ceil(Double(filtered.count) / Double(pageSize))))
     }
 
-    private var lowStockCount: Int {
-        items.filter { $0.isLowStock }.count
-    }
+    private var lowStockCount: Int { items.filter { $0.isLowStock }.count }
 
     var body: some View {
         VStack(spacing: 0) {
-            // Stats bar
+            // Stats
             HStack(spacing: 16) {
-                inventoryStatChip("Total", value: "\(items.count)", color: .blue)
-                inventoryStatChip("Low Stock", value: "\(lowStockCount)", color: lowStockCount > 0 ? .red : .green)
+                statChip("Total", value: "\(items.count)", color: .blue)
+                statChip("Low Stock", value: "\(lowStockCount)", color: lowStockCount > 0 ? .red : .green)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
+            .padding(.horizontal, 16).padding(.vertical, 10)
 
             // Search
             HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass")
-                    .foregroundStyle(.secondary)
-                TextField("Search items…", text: $searchText)
-                    .textInputAutocapitalization(.never)
+                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                TextField("Search items…", text: $searchText).textInputAutocapitalization(.never)
                 if !searchText.isEmpty {
                     Button { searchText = "" } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .foregroundStyle(.secondary)
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
                     }
                 }
             }
             .padding(10)
             .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 10))
-            .padding(.horizontal, 16)
-            .padding(.bottom, 8)
+            .padding(.horizontal, 16).padding(.bottom, 8)
 
-            if pagedItems.isEmpty && !vm.isLoading {
-                VStack(spacing: 16) {
-                    Spacer()
-                    Image(systemName: "shippingbox")
-                        .font(.system(size: 48))
-                        .foregroundStyle(.tertiary)
-                    Text("No Inventory Items")
-                        .font(.title3.weight(.semibold))
-                    Text("Tap + to add your first item")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                }
+            if paged.isEmpty && !vm.isLoading {
+                Spacer()
+                EmptyStateView(icon: "shippingbox", title: "No Inventory Items", subtitle: "Tap + to add your first item")
+                Spacer()
             } else {
                 List {
-                    ForEach(pagedItems) { item in
-                        InventoryItemRow(item: item)
-                            .swipeActions(edge: .trailing) {
-                                Button(role: .destructive) {
-                                    guard let id = item.id else { return }
-                                    Task {
-                                        await vm.deleteInventoryItem(id: id)
-                                        await reload()
-                                    }
-                                } label: { Label("Delete", systemImage: "trash") }
-
-                                Button {
-                                    editingItem = item
-                                    showForm = true
-                                } label: { Label("Edit", systemImage: "pencil") }
-                                    .tint(.orange)
+                    ForEach(paged) { item in
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(item.name).font(.subheadline.weight(.medium))
+                                    Text(item.sku).font(.caption.monospaced()).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                if item.isLowStock {
+                                    Text("LOW")
+                                        .font(.caption2.weight(.bold))
+                                        .padding(.horizontal, 8).padding(.vertical, 3)
+                                        .background(Color.red.opacity(0.12), in: Capsule())
+                                        .foregroundStyle(.red)
+                                }
                             }
+                            HStack(spacing: 16) {
+                                Label("\(item.quantity) \(item.unit)", systemImage: "number")
+                                    .font(.caption).foregroundStyle(item.isLowStock ? .red : .secondary)
+                                Label(item.category, systemImage: "tag")
+                                    .font(.caption).foregroundStyle(.secondary)
+                                Spacer()
+                                Label(item.location, systemImage: "mappin")
+                                    .font(.caption).foregroundStyle(.tertiary)
+                            }
+                        }
+                        .padding(.vertical, 4)
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            editingItem = item
+                            showForm = true
+                        }
+                        .swipeActions(edge: .trailing) {
+                            Button(role: .destructive) {
+                                guard let id = item.id else { return }
+                                Task {
+                                    await vm.deleteInventoryItem(id: id)
+                                    await reload()
+                                }
+                            } label: { Label("Delete", systemImage: "trash") }
+
+                            Button {
+                                editingItem = item
+                                showForm = true
+                            } label: { Label("Edit", systemImage: "pencil") }
+                                .tint(.orange)
+                        }
                     }
                 }
                 .listStyle(.insetGrouped)
             }
 
-            // Pagination
-            if totalPages > 1 {
-                HStack(spacing: 16) {
-                    Button {
-                        if currentPage > 1 { currentPage -= 1 }
-                    } label: {
-                        Image(systemName: "chevron.left").font(.body.weight(.semibold))
-                    }
-                    .disabled(currentPage <= 1)
-
-                    Text("Page \(currentPage) of \(totalPages)")
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(.secondary)
-
-                    Button {
-                        if currentPage < totalPages { currentPage += 1 }
-                    } label: {
-                        Image(systemName: "chevron.right").font(.body.weight(.semibold))
-                    }
-                    .disabled(currentPage >= totalPages)
-                }
-                .padding(.vertical, 12)
-                .frame(maxWidth: .infinity)
-                .background(Color(.secondarySystemGroupedBackground))
+            PaginationView(currentPage: currentPage, totalPages: totalPages) { page in
+                currentPage = page
             }
         }
         .navigationTitle("Inventory")
-        .toolbar {
+        .toolbar(content: {
             ToolbarItem(placement: .primaryAction) {
                 Button {
                     editingItem = nil
                     showForm = true
                 } label: { Image(systemName: "plus") }
             }
-        }
+        })
         .sheet(isPresented: $showForm) {
             InventoryItemFormView(vm: vm, existing: editingItem) {
                 Task { await reload() }
@@ -157,25 +142,17 @@ struct InventoryManagementView: View {
         .task { await reload() }
         .refreshable { await reload() }
         .loadingOverlay(vm.isLoading)
-        .alert("Success", isPresented: $vm.showSuccess) {
-            Button("OK") {}
-        } message: { Text(vm.successMessage ?? "") }
-        .alert("Error", isPresented: $vm.showError) {
-            Button("OK") {}
-        } message: { Text(vm.errorMessage ?? "") }
+        .onChange(of: searchText) { _ in currentPage = 1 }
+        .alert("Success", isPresented: $vm.showSuccess) { Button("OK") {} } message: { Text(vm.successMessage ?? "") }
+        .alert("Error", isPresented: $vm.showError) { Button("OK") {} } message: { Text(vm.errorMessage ?? "") }
     }
 
-    private func inventoryStatChip(_ label: String, value: String, color: Color) -> some View {
+    private func statChip(_ label: String, value: String, color: Color) -> some View {
         HStack(spacing: 6) {
-            Text(value)
-                .font(.subheadline.weight(.bold))
-                .foregroundStyle(color)
-            Text(label)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            Text(value).font(.subheadline.weight(.bold)).foregroundStyle(color)
+            Text(label).font(.caption).foregroundStyle(.secondary)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
+        .padding(.horizontal, 12).padding(.vertical, 6)
         .background(color.opacity(0.08), in: Capsule())
     }
 
@@ -184,51 +161,6 @@ struct InventoryManagementView: View {
         currentPage = 1
     }
 }
-
-// MARK: - Inventory Item Row
-
-struct InventoryItemRow: View {
-    let item: InventoryItem
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(item.name)
-                        .font(.subheadline.weight(.medium))
-                    Text(item.sku)
-                        .font(.caption.monospaced())
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
-                if item.isLowStock {
-                    Text("LOW")
-                        .font(.caption2.weight(.bold))
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .background(Color.red.opacity(0.12), in: Capsule())
-                        .foregroundStyle(.red)
-                }
-            }
-
-            HStack(spacing: 16) {
-                Label("\(item.quantity) \(item.unit)", systemImage: "number")
-                    .font(.caption)
-                    .foregroundStyle(item.isLowStock ? .red : .secondary)
-                Label(item.category, systemImage: "tag")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Label(item.location, systemImage: "mappin")
-                    .font(.caption)
-                    .foregroundStyle(.tertiary)
-            }
-        }
-        .padding(.vertical, 4)
-    }
-}
-
-// MARK: - Inventory Item Form
 
 struct InventoryItemFormView: View {
     @ObservedObject var vm: SupervisorViewModel
@@ -256,7 +188,6 @@ struct InventoryItemFormView: View {
                         .textInputAutocapitalization(.characters)
                     TextField("Category", text: $category)
                 }
-
                 Section("Quantity") {
                     Stepper("Quantity: \(quantity)", value: $quantity, in: 0...99999)
                     Picker("Unit", selection: $unit) {
@@ -264,7 +195,6 @@ struct InventoryItemFormView: View {
                     }
                     Stepper("Min Stock Level: \(minimumStock)", value: $minimumStock, in: 0...9999)
                 }
-
                 Section("Storage") {
                     TextField("Storage Location", text: $location)
                     TextField("Notes (optional)", text: $notes, axis: .vertical)
@@ -273,29 +203,27 @@ struct InventoryItemFormView: View {
             }
             .navigationTitle(existing == nil ? "New Item" : "Edit Item")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
+            .toolbar(content: {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
                         Task {
-                            var item = existing ?? InventoryItem(
-                                name: name, sku: sku, quantity: quantity,
-                                unit: unit, minimumStock: minimumStock,
-                                category: category, location: location,
-                                notes: notes.isEmpty ? nil : notes,
-                                createdBy: ""
-                            )
-                            if existing != nil {
-                                item.name = name
-                                item.sku = sku
-                                item.quantity = quantity
-                                item.unit = unit
-                                item.minimumStock = minimumStock
-                                item.category = category
-                                item.location = location
-                                item.notes = notes.isEmpty ? nil : notes
+                            let uid = Auth.auth().currentUser?.uid ?? ""
+                            var item: InventoryItem
+                            if var ex = existing {
+                                ex.name = name; ex.sku = sku; ex.quantity = quantity
+                                ex.unit = unit; ex.minimumStock = minimumStock
+                                ex.category = category; ex.location = location
+                                ex.notes = notes.isEmpty ? nil : notes
+                                item = ex
+                            } else {
+                                item = InventoryItem(
+                                    name: name, sku: sku, quantity: quantity,
+                                    unit: unit, minimumStock: minimumStock,
+                                    category: category, location: location,
+                                    notes: notes.isEmpty ? nil : notes,
+                                    createdBy: uid
+                                )
                             }
                             await vm.saveInventoryItem(item)
                             onSave()
@@ -304,7 +232,7 @@ struct InventoryItemFormView: View {
                     }
                     .disabled(name.isEmpty || sku.isEmpty || category.isEmpty)
                 }
-            }
+            })
             .onAppear {
                 if let e = existing {
                     name = e.name; sku = e.sku; quantity = e.quantity

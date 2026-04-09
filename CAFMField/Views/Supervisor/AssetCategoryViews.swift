@@ -2,67 +2,82 @@
 //  AssetCategoryViews.swift
 //  CAFMField
 //
-//  Created by maheeshi on 18/01/1405 AP.
-//
-
-//
-//  AssetCategoryViews.swift
-//  CAFMField
-//
-//  Location: Views/Supervisor/AssetCategoryViews.swift
+//  SIMPLIFIED: Only name + description (no icons/colors)
+//  Full CRUD: create, view list, edit, delete, search, pagination
 //
 
 import SwiftUI
-
-// MARK: - Asset Category List View
 
 struct AssetCategoryListView: View {
     @ObservedObject var vm: SupervisorViewModel
     @State private var categories: [AssetCategory] = []
     @State private var showForm = false
     @State private var editingCategory: AssetCategory?
+    @State private var searchText = ""
     @State private var currentPage = 1
     private let pageSize = 10
 
-    private var pagedCategories: [AssetCategory] {
-        let start = (currentPage - 1) * pageSize
-        let end = min(start + pageSize, categories.count)
-        guard start < categories.count else { return [] }
-        return Array(categories[start..<end])
+    private var filtered: [AssetCategory] {
+        if searchText.isEmpty { return categories }
+        return categories.filter {
+            $0.name.localizedCaseInsensitiveContains(searchText) ||
+            ($0.description ?? "").localizedCaseInsensitiveContains(searchText)
+        }
+    }
+
+    private var paged: [AssetCategory] {
+        let s = (currentPage - 1) * pageSize
+        let e = min(s + pageSize, filtered.count)
+        guard s < filtered.count else { return [] }
+        return Array(filtered[s..<e])
     }
 
     private var totalPages: Int {
-        max(1, Int(ceil(Double(categories.count) / Double(pageSize))))
+        max(1, Int(ceil(Double(filtered.count) / Double(pageSize))))
     }
 
     var body: some View {
         VStack(spacing: 0) {
-            if categories.isEmpty && !vm.isLoading {
-                VStack(spacing: 16) {
-                    Spacer()
-                    Image(systemName: "folder.badge.plus")
-                        .font(.system(size: 48))
-                        .foregroundStyle(.tertiary)
-                    Text("No Categories")
-                        .font(.title3.weight(.semibold))
-                    Text("Create asset categories to organize your assets")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                    Spacer()
+            // Search
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                TextField("Search categories…", text: $searchText)
+                    .textInputAutocapitalization(.never)
+                if !searchText.isEmpty {
+                    Button { searchText = "" } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                    }
                 }
-                .padding(.horizontal, 32)
+            }
+            .padding(10)
+            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 10))
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+
+            // Count
+            HStack {
+                Text("\(filtered.count) categor\(filtered.count == 1 ? "y" : "ies")")
+                    .font(.caption).foregroundStyle(.secondary)
+                Spacer()
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 4)
+
+            if categories.isEmpty && !vm.isLoading {
+                Spacer()
+                EmptyStateView(icon: "folder.badge.plus", title: "No Categories", subtitle: "Tap + to create your first asset category")
+                Spacer()
             } else {
                 List {
-                    ForEach(pagedCategories) { cat in
+                    ForEach(paged) { cat in
                         HStack(spacing: 14) {
                             ZStack {
                                 RoundedRectangle(cornerRadius: 10)
-                                    .fill(Color(hex: cat.colorHex).opacity(0.12))
+                                    .fill(Color.blue.opacity(0.1))
                                     .frame(width: 40, height: 40)
-                                Image(systemName: cat.icon)
+                                Image(systemName: "folder.fill")
                                     .font(.body.weight(.semibold))
-                                    .foregroundStyle(Color(hex: cat.colorHex))
+                                    .foregroundStyle(.blue)
                             }
 
                             VStack(alignment: .leading, spacing: 2) {
@@ -72,13 +87,22 @@ struct AssetCategoryListView: View {
                                     Text(desc)
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
-                                        .lineLimit(1)
+                                        .lineLimit(2)
                                 }
                             }
 
                             Spacer()
+
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.tertiary)
                         }
                         .padding(.vertical, 4)
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            editingCategory = cat
+                            showForm = true
+                        }
                         .swipeActions(edge: .trailing) {
                             Button(role: .destructive) {
                                 guard let id = cat.id else { return }
@@ -97,15 +121,14 @@ struct AssetCategoryListView: View {
                     }
                 }
                 .listStyle(.insetGrouped)
+            }
 
-                // Pagination
-                if totalPages > 1 {
-                    paginationBar
-                }
+            PaginationView(currentPage: currentPage, totalPages: totalPages) { page in
+                currentPage = page
             }
         }
         .navigationTitle("Asset Categories")
-        .toolbar {
+        .toolbar(content: {
             ToolbarItem(placement: .primaryAction) {
                 Button {
                     editingCategory = nil
@@ -114,7 +137,7 @@ struct AssetCategoryListView: View {
                     Image(systemName: "plus")
                 }
             }
-        }
+        })
         .sheet(isPresented: $showForm) {
             AssetCategoryFormView(vm: vm, existing: editingCategory) {
                 Task { await reload() }
@@ -123,41 +146,19 @@ struct AssetCategoryListView: View {
         .task { await reload() }
         .refreshable { await reload() }
         .loadingOverlay(vm.isLoading)
-    }
-
-    private var paginationBar: some View {
-        HStack(spacing: 16) {
-            Button {
-                if currentPage > 1 { currentPage -= 1 }
-            } label: {
-                Image(systemName: "chevron.left")
-                    .font(.body.weight(.semibold))
-            }
-            .disabled(currentPage <= 1)
-
-            Text("Page \(currentPage) of \(totalPages)")
-                .font(.caption.weight(.medium))
-                .foregroundStyle(.secondary)
-
-            Button {
-                if currentPage < totalPages { currentPage += 1 }
-            } label: {
-                Image(systemName: "chevron.right")
-                    .font(.body.weight(.semibold))
-            }
-            .disabled(currentPage >= totalPages)
-        }
-        .padding(.vertical, 12)
-        .frame(maxWidth: .infinity)
-        .background(Color(.secondarySystemGroupedBackground))
+        .onChange(of: searchText) { _ in currentPage = 1 }
+        .alert("Success", isPresented: $vm.showSuccess) {
+            Button("OK") {}
+        } message: { Text(vm.successMessage ?? "") }
+        .alert("Error", isPresented: $vm.showError) {
+            Button("OK") {}
+        } message: { Text(vm.errorMessage ?? "") }
     }
 
     private func reload() async {
         categories = await vm.loadAssetCategories()
     }
 }
-
-// MARK: - Asset Category Form
 
 struct AssetCategoryFormView: View {
     @ObservedObject var vm: SupervisorViewModel
@@ -166,97 +167,25 @@ struct AssetCategoryFormView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var name = ""
-    @State private var icon = "wrench.and.screwdriver"
-    @State private var colorHex = "007AFF"
     @State private var description = ""
 
-    private let iconOptions = [
-        "wrench.and.screwdriver", "bolt.fill", "drop.fill",
-        "fan.fill", "hammer.fill", "building.2.fill",
-        "lightbulb.fill", "gearshape.fill", "cpu.fill",
-        "antenna.radiowaves.left.and.right", "arrow.up.right.and.arrow.down.left.rectangle.fill",
-        "pipette.fill", "leaf.fill", "flame.fill"
-    ]
-
-    private let colorOptions = [
-        "007AFF", "FF9500", "34C759", "FF3B30",
-        "AF52DE", "5856D6", "FF2D55", "00C7BE",
-        "5AC8FA", "FFCC00"
-    ]
+    var isEdit: Bool { existing != nil }
 
     var body: some View {
         NavigationStack {
             Form {
                 Section("Category Name") {
-                    TextField("e.g. Electrical, Plumbing…", text: $name)
-                }
-
-                Section("Icon") {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 7), spacing: 12) {
-                        ForEach(iconOptions, id: \.self) { ic in
-                            Button {
-                                icon = ic
-                            } label: {
-                                Image(systemName: ic)
-                                    .font(.body)
-                                    .frame(width: 36, height: 36)
-                                    .background(
-                                        icon == ic ? Color(hex: colorHex).opacity(0.2) : Color(.tertiarySystemFill),
-                                        in: RoundedRectangle(cornerRadius: 8)
-                                    )
-                                    .foregroundStyle(icon == ic ? Color(hex: colorHex) : .primary)
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                }
-
-                Section("Color") {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 5), spacing: 12) {
-                        ForEach(colorOptions, id: \.self) { hex in
-                            Button {
-                                colorHex = hex
-                            } label: {
-                                ZStack {
-                                    Circle()
-                                        .fill(Color(hex: hex))
-                                        .frame(width: 36, height: 36)
-                                    if colorHex == hex {
-                                        Image(systemName: "checkmark")
-                                            .font(.caption.weight(.bold))
-                                            .foregroundStyle(.white)
-                                    }
-                                }
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
+                    TextField("e.g. Electrical, Plumbing, HVAC…", text: $name)
                 }
 
                 Section("Description (optional)") {
-                    TextField("Brief description…", text: $description, axis: .vertical)
+                    TextField("Brief description of this category…", text: $description, axis: .vertical)
                         .lineLimit(2...4)
                 }
-
-                // Preview
-                Section("Preview") {
-                    HStack(spacing: 14) {
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 10)
-                                .fill(Color(hex: colorHex).opacity(0.12))
-                                .frame(width: 44, height: 44)
-                            Image(systemName: icon)
-                                .font(.body.weight(.semibold))
-                                .foregroundStyle(Color(hex: colorHex))
-                        }
-                        Text(name.isEmpty ? "Category Name" : name)
-                            .font(.subheadline.weight(.medium))
-                    }
-                }
             }
-            .navigationTitle(existing == nil ? "New Category" : "Edit Category")
+            .navigationTitle(isEdit ? "Edit Category" : "New Category")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+            .toolbar(content: {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
@@ -264,7 +193,9 @@ struct AssetCategoryFormView: View {
                     Button("Save") {
                         Task {
                             await vm.saveAssetCategory(
-                                name: name, icon: icon, colorHex: colorHex,
+                                name: name,
+                                icon: "folder.fill",
+                                colorHex: "007AFF",
                                 description: description.isEmpty ? nil : description,
                                 existing: existing
                             )
@@ -274,35 +205,13 @@ struct AssetCategoryFormView: View {
                     }
                     .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
-            }
+            })
             .onAppear {
                 if let c = existing {
                     name = c.name
-                    icon = c.icon
-                    colorHex = c.colorHex
                     description = c.description ?? ""
                 }
             }
         }
-    }
-}
-
-// MARK: - Color from Hex
-
-extension Color {
-    init(hex: String) {
-        let hex = hex.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
-        var int: UInt64 = 0
-        Scanner(string: hex).scanHexInt64(&int)
-        let r, g, b: Double
-        switch hex.count {
-        case 6:
-            r = Double((int >> 16) & 0xFF) / 255.0
-            g = Double((int >> 8) & 0xFF) / 255.0
-            b = Double(int & 0xFF) / 255.0
-        default:
-            r = 0; g = 0; b = 0
-        }
-        self.init(red: r, green: g, blue: b)
     }
 }

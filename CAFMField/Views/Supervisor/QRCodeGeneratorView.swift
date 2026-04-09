@@ -1,18 +1,5 @@
-//
-//  QRCodeGeneratorView.swift
-//  CAFMField
-//
-//  Created by maheeshi on 18/01/1405 AP.
-//
-
-//
-//  QRCodeGeneratorView.swift
-//  CAFMField
-//
-//  Location: Views/Supervisor/QRCodeGeneratorView.swift
-//
-
 import SwiftUI
+import Photos
 
 struct QRCodeGeneratorView: View {
     @ObservedObject var vm: SupervisorViewModel
@@ -21,6 +8,8 @@ struct QRCodeGeneratorView: View {
     @State private var selectedAsset: Asset?
     @State private var qrImage: UIImage?
     @State private var showShareSheet = false
+    @State private var alertMessage: String?
+    @State private var showAlert = false
 
     private var filteredContracts: [Contract] {
         vm.contracts.filter { $0.companyId == selectedCompanyId }
@@ -33,7 +22,7 @@ struct QRCodeGeneratorView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
-                // Filters
+                // Filters (unchanged)
                 VStack(spacing: 12) {
                     filterPicker(
                         icon: "building.2.fill",
@@ -55,7 +44,7 @@ struct QRCodeGeneratorView: View {
                 }
                 .padding(.horizontal, 16)
 
-                // Asset List
+                // Asset List (unchanged)
                 if !selectedContractId.isEmpty {
                     if filteredAssets.isEmpty {
                         VStack(spacing: 12) {
@@ -113,7 +102,7 @@ struct QRCodeGeneratorView: View {
                     }
                 }
 
-                // QR Code Display
+                // QR Code Display (unchanged)
                 if let asset = selectedAsset, let qr = qrImage {
                     VStack(spacing: 16) {
                         Divider().padding(.horizontal, 32)
@@ -184,6 +173,11 @@ struct QRCodeGeneratorView: View {
                 ShareSheet(items: [qr])
             }
         }
+        .alert("Save QR Code", isPresented: $showAlert, presenting: alertMessage) { _ in
+            Button("OK", role: .cancel) { }
+        } message: { message in
+            Text(message)
+        }
     }
 
     // MARK: - Helpers
@@ -194,11 +188,55 @@ struct QRCodeGeneratorView: View {
     }
 
     private func saveQRToPhotos() {
-        guard let qr = qrImage else { return }
-        UIImageWriteToSavedPhotosAlbum(qr, nil, nil, nil)
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        guard let qr = qrImage else {
+            showAlert(message: "No QR code to save.")
+            return
+        }
+
+        let status = PHPhotoLibrary.authorizationStatus(for: .addOnly)
+        switch status {
+        case .authorized, .limited:
+            performSave(qr)
+        case .notDetermined:
+            PHPhotoLibrary.requestAuthorization(for: .addOnly) { newStatus in
+                DispatchQueue.main.async {
+                    if newStatus == .authorized || newStatus == .limited {
+                        self.performSave(qr)
+                    } else {
+                        self.showAlert(message: "Permission denied. Please allow access in Settings.")
+                    }
+                }
+            }
+        case .denied, .restricted:
+            showAlert(message: "Photo library access is denied. Enable it in Settings.")
+        @unknown default:
+            showAlert(message: "Unknown authorization status.")
+        }
     }
 
+    private func performSave(_ image: UIImage) {
+        PHPhotoLibrary.shared().performChanges {
+            PHAssetChangeRequest.creationRequestForAsset(from: image)
+        } completionHandler: { success, error in
+            DispatchQueue.main.async {
+                if success {
+                    let generator = UINotificationFeedbackGenerator()
+                    generator.notificationOccurred(.success)
+                    self.showAlert(message: "QR code saved successfully!")
+                } else {
+                    let errorMsg = error?.localizedDescription ?? "Unknown error"
+                    self.showAlert(message: "Failed to save: \(errorMsg)")
+                }
+            }
+        }
+    }
+
+    private func showAlert(message: String) {
+        alertMessage = message
+        showAlert = true
+    }
+
+    // MARK: - Filter Picker (unchanged)
     private func filterPicker(icon: String, color: Color, placeholder: String,
                                selection: Binding<String>,
                                items: [(String, String)]) -> some View {
@@ -236,8 +274,7 @@ struct QRCodeGeneratorView: View {
     }
 }
 
-// MARK: - Share Sheet
-
+// MARK: - ShareSheet (unchanged)
 struct ShareSheet: UIViewControllerRepresentable {
     let items: [Any]
 

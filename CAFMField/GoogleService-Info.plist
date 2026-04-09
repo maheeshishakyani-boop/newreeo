@@ -30,10 +30,6 @@
 	<string>Camera access is needed to capture asset photos</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Photo library access to upload issue images</string>
-	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Location is needed to set asset positions and verify work area</string>
-	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Location is needed for geofence monitoring</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>This app needs access to save images for assets and reports</string>
 	<key>NSFaceIDUsageDescription</key>

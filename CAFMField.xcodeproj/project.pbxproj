@@ -282,6 +282,8 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "Location is needed for geofence monitoring";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Location is needed to set asset positions and verify work area";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "CAFM Field needs access to save QR codes to your Photos.\nCAFM Field needs access to save QR codes to your Photos.\nCAFM Field needs access to save QR codes to your Photos.\n";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -302,6 +304,7 @@
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+				test = yes;
 			};
 			name = Debug;
 		};
@@ -314,6 +317,8 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "Location is needed for geofence monitoring";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Location is needed to set asset positions and verify work area";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "CAFM Field needs access to save QR codes to your Photos.\nCAFM Field needs access to save QR codes to your Photos.\nCAFM Field needs access to save QR codes to your Photos.\n";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -334,6 +339,7 @@
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+				test = yes;
 			};
 			name = Release;
 		};
