@@ -186,7 +186,8 @@ struct SupervisorWorkOrderListView: View {
                 kpiConfigs = await vm.loadKPIConfigs()
             }
             .sheet(item: $selectedOrderForPDF) { order in
-                WorkOrderPDFPreviewView(order: order, kpiConfigs: kpiConfigs, vm: vm)
+//                WorkOrderPDFPreviewView(order: order, kpiConfigs: kpiConfigs, vm: vm)
+                WorkOrderPDFPreviewView(order: order, workRequest: nil, kpiConfigs: kpiConfigs, vm: vm)
             }
         }
     }
