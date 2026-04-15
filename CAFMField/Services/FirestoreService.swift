@@ -566,14 +566,29 @@ class FirestoreService {
         return snap.count
     }
  
+//    func fetchRecentWorkRequests(contractId: String, limit: Int = 5) async throws -> [WorkRequest] {
+//        let snap = try await db.collection("workRequests")
+//            .whereField("contractId", isEqualTo: contractId)
+//            .order(by: "createdAt", descending: true)
+//            .limit(to: limit)
+//            .getDocuments()
+//        return snap.documents.compactMap { try? $0.data(as: WorkRequest.self) }
+//    }
+
+    // Add/Replace this method in FirestoreService.swift
     func fetchRecentWorkRequests(contractId: String, limit: Int = 5) async throws -> [WorkRequest] {
+        print("📋 Fetching recent work requests for contract: \(contractId)")
+        
         let snap = try await db.collection("workRequests")
             .whereField("contractId", isEqualTo: contractId)
             .order(by: "createdAt", descending: true)
             .limit(to: limit)
             .getDocuments()
-        return snap.documents.compactMap { try? $0.data(as: WorkRequest.self) }
+        
+        let requests = snap.documents.compactMap { try? $0.data(as: WorkRequest.self) }
+        print("✅ Found \(requests.count) recent work requests")
+        
+        return requests
     }
-
     
 }

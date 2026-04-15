@@ -449,14 +449,31 @@ class SupervisorViewModel: ObservableObject {
             }
         }
      
-        @MainActor
-        func loadRecentWorkRequests(contractId: String) async -> [WorkRequest] {
-            do {
-                return try await FirestoreService.shared.fetchRecentWorkRequests(contractId: contractId, limit: 5)
-            } catch {
-                return []
-            }
+//        @MainActor
+//        func loadRecentWorkRequests(contractId: String) async -> [WorkRequest] {
+//            do {
+//                return try await FirestoreService.shared.fetchRecentWorkRequests(contractId: contractId, limit: 5)
+//            } catch {
+//                return []
+//            }
+//        }
+    
+    
+    // Replace the loadRecentWorkRequests function in SupervisorViewModel.swift
+    @MainActor
+    func loadRecentWorkRequests(contractId: String) async -> [WorkRequest] {
+        print("🔄 Loading recent work requests for contract: \(contractId)")
+        do {
+            let requests = try await FirestoreService.shared.fetchRecentWorkRequests(contractId: contractId, limit: 5)
+            print("✅ Successfully loaded \(requests.count) recent work requests")
+            return requests
+        } catch {
+            print("❌ Error loading recent work requests: \(error.localizedDescription)")
+            errorMessage = error.localizedDescription
+            showError = true
+            return []
         }
+    }
     
     
 }
