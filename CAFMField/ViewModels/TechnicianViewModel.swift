@@ -630,7 +630,19 @@ class TechnicianViewModel: ObservableObject {
             setError(error)
         }
     }
-    
+    // Loads all spare parts requests for the currently logged-in technician.
+    // Called from TechSparePartsListView.
+    func loadAllMySparePartsRequests() async {
+        isLoading = true
+        do {
+            sparePartsRequests = try await fs.fetchSparePartsRequestsByTechnician(
+                technicianId: uid
+            )
+        } catch {
+            setError(error)
+        }
+        isLoading = false
+    }
     // MARK: - Helpers
     private func setError(_ error: Error) {
         errorMessage = error.localizedDescription
