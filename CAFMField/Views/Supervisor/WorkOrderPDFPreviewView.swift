@@ -1,303 +1,3 @@
-////////
-////////  WorkOrderPDFPreviewView.swift
-////////  CAFMField
-////////
-////////  Created by maheeshi on 18/01/1405 AP.
-////////
-//////
-////////
-////////  WorkOrderPDFView.swift
-////////  CAFMField
-////////
-////////  Location: Views/Supervisor/WorkOrderPDFView.swift
-////////
-//////
-//////import SwiftUI
-//////import PDFKit
-//////import FirebaseCore
-//////import FirebaseFirestore
-//////
-//////struct WorkOrderPDFPreviewView: View {
-//////    let order: WorkOrder
-//////    let kpiConfigs: [KPIConfig]
-//////    @ObservedObject var vm: SupervisorViewModel
-//////    @Environment(\.dismiss) private var dismiss
-//////
-//////    @State private var pdfData: Data?
-//////    @State private var showShareSheet = false
-//////
-//////    private var kpiResult: KPIResult {
-//////        vm.evaluateKPI(for: order, configs: kpiConfigs)
-//////    }
-//////
-//////    var body: some View {
-//////        NavigationStack {
-//////            VStack(spacing: 0) {
-//////                if let data = pdfData {
-//////                    PDFKitView(data: data)
-//////                        .ignoresSafeArea(edges: .bottom)
-//////                } else {
-//////                    VStack(spacing: 16) {
-//////                        Spacer()
-//////                        ProgressView()
-//////                            .controlSize(.large)
-//////                        Text("Generating PDF…")
-//////                            .font(.subheadline)
-//////                            .foregroundStyle(.secondary)
-//////                        Spacer()
-//////                    }
-//////                }
-//////            }
-//////            .navigationTitle("Work Order PDF")
-//////            .navigationBarTitleDisplayMode(.inline)
-//////            .toolbar {
-//////                ToolbarItem(placement: .cancellationAction) {
-//////                    Button("Done") { dismiss() }
-//////                }
-//////                ToolbarItem(placement: .primaryAction) {
-//////                    HStack(spacing: 12) {
-//////                        Button {
-//////                            savePDFToFiles()
-//////                        } label: {
-//////                            Image(systemName: "square.and.arrow.down")
-//////                        }
-//////                        .disabled(pdfData == nil)
-//////
-//////                        Button {
-//////                            showShareSheet = true
-//////                        } label: {
-//////                            Image(systemName: "square.and.arrow.up")
-//////                        }
-//////                        .disabled(pdfData == nil)
-//////                    }
-//////                }
-//////            }
-//////            .task {
-//////                pdfData = WorkOrderPDFService.shared.generatePDF(
-//////                    for: order,
-//////                    kpiResult: order.status == .COMPLETED ? kpiResult : nil
-//////                )
-//////            }
-//////            .sheet(isPresented: $showShareSheet) {
-//////                if let data = pdfData {
-//////                    ShareSheet(items: [data])
-//////                }
-//////            }
-//////        }
-//////    }
-//////
-//////    private func savePDFToFiles() {
-//////        guard let data = pdfData else { return }
-//////        let fileName = "\(order.orderNumber)_Report.pdf"
-//////        let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent(fileName)
-//////        do {
-//////            try data.write(to: tempURL)
-//////            let controller = UIDocumentInteractionController(url: tempURL)
-//////            controller.name = fileName
-//////
-//////            if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-//////               let rootVC = windowScene.windows.first?.rootViewController {
-//////                controller.presentPreview(animated: true)
-//////            }
-//////        } catch {
-//////            print("Failed to save PDF: \(error)")
-//////        }
-//////        UINotificationFeedbackGenerator().notificationOccurred(.success)
-//////    }
-//////}
-//////
-//////// MARK: - PDFKit View
-//////
-//////struct PDFKitView: UIViewRepresentable {
-//////    let data: Data
-//////
-//////    func makeUIView(context: Context) -> PDFView {
-//////        let pdfView = PDFView()
-//////        pdfView.autoScales = true
-//////        pdfView.displayMode = .singlePageContinuous
-//////        pdfView.displayDirection = .vertical
-//////        pdfView.document = PDFDocument(data: data)
-//////        return pdfView
-//////    }
-//////
-//////    func updateUIView(_ pdfView: PDFView, context: Context) {
-//////        if pdfView.document == nil {
-//////            pdfView.document = PDFDocument(data: data)
-//////        }
-//////    }
-//////}
-////
-//////
-//////  WorkOrderPDFPreviewView.swift
-//////  CAFMField
-//////
-//////  UPDATED: Proper PDF saving to device
-//////
-////
-////import SwiftUI
-////import PDFKit
-////import FirebaseCore
-////import FirebaseFirestore
-////
-////struct WorkOrderPDFPreviewView: View {
-////    let order: WorkOrder
-////    let workRequest: WorkRequest?
-////    let kpiConfigs: [KPIConfig]
-////    @ObservedObject var vm: SupervisorViewModel
-////    @Environment(\.dismiss) private var dismiss
-////
-////    @State private var pdfData: Data?
-////    @State private var showShareSheet = false
-////    @State private var showSaveSuccess = false
-////    @State private var saveError: String?
-////
-////    private var kpiResult: KPIResult? {
-////        guard order.status == .COMPLETED else { return nil }
-////        return vm.evaluateKPI(for: order, configs: kpiConfigs)
-////    }
-////
-////    var body: some View {
-////        NavigationStack {
-////            VStack(spacing: 0) {
-////                if let data = pdfData {
-////                    PDFKitView(data: data)
-////                        .ignoresSafeArea(edges: .bottom)
-////                } else {
-////                    VStack(spacing: 16) {
-////                        Spacer()
-////                        ProgressView()
-////                            .controlSize(.large)
-////                        Text("Generating PDF…")
-////                            .font(.subheadline)
-////                            .foregroundStyle(.secondary)
-////                        Spacer()
-////                    }
-////                }
-////            }
-////            .navigationTitle("Work Order PDF")
-////            .navigationBarTitleDisplayMode(.inline)
-////            .toolbar {
-////                ToolbarItem(placement: .cancellationAction) {
-////                    Button("Done") { dismiss() }
-////                }
-////                ToolbarItem(placement: .primaryAction) {
-////                    HStack(spacing: 12) {
-////                        // Save to Files button
-////                        Button {
-////                            savePDFToFiles()
-////                        } label: {
-////                            Image(systemName: "folder.badge.plus")
-////                        }
-////                        .disabled(pdfData == nil)
-////                        
-////                        // Share button
-////                        Button {
-////                            showShareSheet = true
-////                        } label: {
-////                            Image(systemName: "square.and.arrow.up")
-////                        }
-////                        .disabled(pdfData == nil)
-////                    }
-////                }
-////            }
-////            .task {
-////                generatePDF()
-////            }
-////            .sheet(isPresented: $showShareSheet) {
-////                if let data = pdfData {
-////                    ShareSheet(items: [data])
-////                }
-////            }
-////            .alert("Success", isPresented: $showSaveSuccess) {
-////                Button("OK", role: .cancel) { }
-////            } message: {
-////                Text("PDF saved to Documents folder")
-////            }
-////            .alert("Error", isPresented: .constant(saveError != nil)) {
-////                Button("OK") { saveError = nil }
-////            } message: {
-////                Text(saveError ?? "")
-////            }
-////        }
-////    }
-////    
-////    private func generatePDF() {
-////        pdfData = WorkOrderPDFService.shared.generatePDF(
-////            for: order,
-////            workRequest: workRequest,
-////            kpiResult: kpiResult
-////        )
-////    }
-////    
-////    private func savePDFToFiles() {
-////        guard let data = pdfData else { return }
-////        
-////        let fileName = "\(order.orderNumber)_\(formatDateForFilename(Date()))"
-////        
-////        if let savedURL = WorkOrderPDFService.shared.savePDFToDevice(data: data, fileName: fileName) {
-////            showSaveSuccess = true
-////            UINotificationFeedbackGenerator().notificationOccurred(.success)
-////            
-////            // Also show where it was saved
-////            print("PDF saved to: \(savedURL.path)")
-////        } else {
-////            saveError = "Failed to save PDF. Please try again."
-////            UINotificationFeedbackGenerator().notificationOccurred(.error)
-////        }
-////    }
-////    
-////    private func formatDateForFilename(_ date: Date) -> String {
-////        let fmt = DateFormatter()
-////        fmt.dateFormat = "yyyyMMdd_HHmmss"
-////        return fmt.string(from: date)
-////    }
-////}
-////
-////// MARK: - PDFKit View
-////
-////struct PDFKitView: UIViewRepresentable {
-////    let data: Data
-////
-////    func makeUIView(context: Context) -> PDFView {
-////        let pdfView = PDFView()
-////        pdfView.autoScales = true
-////        pdfView.displayMode = .singlePageContinuous
-////        pdfView.displayDirection = .vertical
-////        pdfView.document = PDFDocument(data: data)
-////        return pdfView
-////    }
-////
-////    func updateUIView(_ pdfView: PDFView, context: Context) {
-////        if pdfView.document == nil {
-////            pdfView.document = PDFDocument(data: data)
-////        }
-////    }
-////}
-////
-////// MARK: - Note: ShareSheet is already defined elsewhere in your project
-////// If not, uncomment the code below:
-////
-/////*
-////struct ShareSheet: UIViewControllerRepresentable {
-////    let items: [Any]
-////    
-////    func makeUIViewController(context: Context) -> UIActivityViewController {
-////        let controller = UIActivityViewController(activityItems: items, applicationActivities: nil)
-////        return controller
-////    }
-////    
-////    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
-////}
-////*/
-//
-//
-////
-////  WorkOrderPDFPreviewView.swift
-////  CAFMField
-////
-////  UPDATED: Async PDF generation with actual images
-////
-//
 //import SwiftUI
 //import PDFKit
 //import FirebaseCore
@@ -313,8 +13,8 @@
 //    @State private var pdfData: Data?
 //    @State private var isLoading = true
 //    @State private var showShareSheet = false
-//    @State private var showSaveSuccess = false
-//    @State private var saveError: String?
+//    @State private var showDocumentPicker = false
+//    @State private var tempFileURL: URL?
 //    @State private var generationError: String?
 //
 //    private var kpiResult: KPIResult? {
@@ -324,155 +24,228 @@
 //
 //    var body: some View {
 //        NavigationStack {
-//            VStack(spacing: 0) {
+//            ZStack {
+//                AppBackground()
 //                if isLoading {
-//                    VStack(spacing: 16) {
-//                        Spacer()
-//                        ProgressView()
-//                            .controlSize(.large)
-//                        Text("Downloading images and generating PDF...")
-//                            .font(.subheadline)
-//                            .foregroundStyle(.secondary)
-//                        Text("This may take a moment")
-//                            .font(.caption)
-//                            .foregroundStyle(.tertiary)
-//                        Spacer()
-//                    }
+//                    loadingView
 //                } else if let error = generationError {
-//                    VStack(spacing: 16) {
-//                        Spacer()
-//                        Image(systemName: "exclamationmark.triangle.fill")
-//                            .font(.system(size: 48))
-//                            .foregroundStyle(.orange)
-//                        Text("Failed to generate PDF")
-//                            .font(.headline)
-//                        Text(error)
-//                            .font(.caption)
-//                            .foregroundStyle(.secondary)
-//                            .multilineTextAlignment(.center)
-//                        Button("Try Again") {
-//                            Task { await generatePDF() }
-//                        }
-//                        .buttonStyle(.borderedProminent)
-//                        Spacer()
-//                    }
-//                    .padding()
+//                    errorView(error)
 //                } else if let data = pdfData {
-//                    PDFKitView(data: data)
-//                        .ignoresSafeArea(edges: .bottom)
+//                    VStack(spacing: 0) {
+//                        // Top metadata strip
+//                        metadataStrip
+//                        // PDF
+//                        PDFKitView(data: data)
+//                        // Bottom action bar
+//                        bottomBar
+//                    }
 //                }
 //            }
-//            .navigationTitle("Work Order PDF")
+//            .navigationTitle("Work Order Report")
 //            .navigationBarTitleDisplayMode(.inline)
+//            .navAppearance()
 //            .toolbar {
 //                ToolbarItem(placement: .cancellationAction) {
 //                    Button("Done") { dismiss() }
-//                }
-//                ToolbarItem(placement: .primaryAction) {
-//                    HStack(spacing: 12) {
-//                        Button {
-//                            savePDFToFiles()
-//                        } label: {
-//                            Image(systemName: "folder.badge.plus")
-//                        }
-//                        .disabled(pdfData == nil || isLoading)
-//                        
-//                        Button {
-//                            showShareSheet = true
-//                        } label: {
-//                            Image(systemName: "square.and.arrow.up")
-//                        }
-//                        .disabled(pdfData == nil || isLoading)
-//                    }
+//                        .foregroundColor(AppTheme.primary)
+//                        .fontWeight(.semibold)
 //                }
 //            }
-//            .task {
-//                await generatePDF()
-//            }
+//            .task { await generatePDF() }
 //            .sheet(isPresented: $showShareSheet) {
-//                if let data = pdfData {
-//                    ShareSheet(items: [data])
-//                }
+//                if let data = pdfData { ShareSheet(items: [data]) }
 //            }
-//            .alert("Success", isPresented: $showSaveSuccess) {
-//                Button("OK", role: .cancel) { }
-//            } message: {
-//                Text("PDF saved to Documents folder")
-//            }
-//            .alert("Error", isPresented: .constant(saveError != nil)) {
-//                Button("OK") { saveError = nil }
-//            } message: {
-//                Text(saveError ?? "")
+//            .sheet(isPresented: $showDocumentPicker) {
+//                if let url = tempFileURL { DocumentPickerView(url: url) }
 //            }
 //        }
 //    }
-//    
+//
+//    private var metadataStrip: some View {
+//        HStack(spacing: 12) {
+//            ZStack {
+//                RoundedRectangle(cornerRadius: 10)
+//                    .fill(Color.ordStatusSoft(order.status))
+//                    .frame(width: 40, height: 40)
+//                Image(systemName: "doc.richtext.fill")
+//                    .foregroundColor(Color.ordStatusColor(order.status))
+//            }
+//            VStack(alignment: .leading, spacing: 2) {
+//                Text(order.orderNumber)
+//                    .font(.subheadline.weight(.bold))
+//                    .foregroundColor(AppTheme.textPrimary)
+//                Text(order.assetName)
+//                    .font(.caption)
+//                    .foregroundColor(AppTheme.textSecondary)
+//                    .lineLimit(1)
+//            }
+//            Spacer()
+//            StatusBadge.forOrderStatus(order.status)
+//        }
+//        .padding(14)
+//        .background(AppTheme.surface)
+//        .overlay(Rectangle().fill(AppTheme.border).frame(height: 0.5), alignment: .bottom)
+//    }
+//
+//    private var bottomBar: some View {
+//        HStack(spacing: 12) {
+//            Button { savePDFToFilesApp() } label: {
+//                HStack(spacing: 6) {
+//                    Image(systemName: "folder.badge.plus")
+//                    Text("Save to Files").fontWeight(.semibold)
+//                }
+//                .font(.subheadline)
+//                .foregroundColor(AppTheme.primary)
+//                .frame(maxWidth: .infinity)
+//                .frame(height: 48)
+//                .background(AppTheme.primarySoft, in: RoundedRectangle(cornerRadius: 12))
+//            }
+//            Button { showShareSheet = true } label: {
+//                HStack(spacing: 6) {
+//                    Image(systemName: "square.and.arrow.up")
+//                    Text("Share").fontWeight(.semibold)
+//                }
+//                .font(.subheadline)
+//                .foregroundColor(.white)
+//                .frame(maxWidth: .infinity)
+//                .frame(height: 48)
+//                .background(AppTheme.primary, in: RoundedRectangle(cornerRadius: 12))
+//                .shadow(color: AppTheme.primary.opacity(0.3), radius: 6, y: 3)
+//            }
+//        }
+//        .padding(.horizontal, 16)
+//        .padding(.vertical, 12)
+//        .background(AppTheme.surface)
+//        .overlay(Rectangle().fill(AppTheme.border).frame(height: 0.5), alignment: .top)
+//    }
+//
+//    private var loadingView: some View {
+//        VStack(spacing: 16) {
+//            Spacer()
+//            ZStack {
+//                Circle().fill(AppTheme.primarySoft).frame(width: 80, height: 80)
+//                ProgressView().tint(AppTheme.primary).controlSize(.large)
+//            }
+//            Text("Generating PDF Report")
+//                .font(.headline)
+//                .foregroundColor(AppTheme.textPrimary)
+//            Text("Downloading images and assembling document…")
+//                .font(.subheadline)
+//                .foregroundColor(AppTheme.textSecondary)
+//                .multilineTextAlignment(.center)
+//                .padding(.horizontal, 40)
+//            Spacer()
+//        }
+//    }
+//
+//    private func errorView(_ error: String) -> some View {
+//        VStack(spacing: 16) {
+//            Spacer()
+//            ZStack {
+//                Circle().fill(AppTheme.dangerSoft).frame(width: 80, height: 80)
+//                Image(systemName: "exclamationmark.triangle.fill")
+//                    .font(.title)
+//                    .foregroundColor(AppTheme.danger)
+//            }
+//            Text("Failed to Generate PDF")
+//                .font(.headline)
+//                .foregroundColor(AppTheme.textPrimary)
+//            Text(error)
+//                .font(.subheadline)
+//                .foregroundColor(AppTheme.textSecondary)
+//                .multilineTextAlignment(.center)
+//                .padding(.horizontal, 40)
+//            ThemedPrimaryButton(title: "Try Again", icon: "arrow.clockwise") {
+//                Task { await generatePDF() }
+//            }
+//            .padding(.horizontal, 40)
+//            Spacer()
+//        }
+//    }
+//
 //    private func generatePDF() async {
 //        isLoading = true
 //        generationError = nil
-//        
 //        let result = await WorkOrderPDFService.shared.generatePDF(withImagesFor: order, workRequest: workRequest, kpiResult: kpiResult)
-//        
 //        await MainActor.run {
-//            if let data = result {
-//                pdfData = data
-//                generationError = nil
-//            } else {
-//                generationError = "Failed to download images or generate PDF"
-//            }
+//            if let data = result { pdfData = data }
+//            else { generationError = "Could not download images or assemble PDF. Check your internet connection." }
 //            isLoading = false
 //        }
 //    }
-//    
-////    private func savePDFToFiles() {
-////        guard let data = pdfData else { return }
-////        
-////        let fileName = "\(order.orderNumber)_\(formatDateForFilename(Date()))"
-////        
-////        if let savedURL = WorkOrderPDFService.shared.savePDFToDevice(data: data, fileName: fileName) {
-////            showSaveSuccess = true
-////            UINotificationFeedbackGenerator().notificationOccurred(.success)
-////            print("PDF saved to: \(savedURL.path)")
-////        } else {
-////            saveError = "Failed to save PDF. Please try again."
-////            UINotificationFeedbackGenerator().notificationOccurred(.error)
-////        }
-////    }
-//    
-//   
 //
-//// MARK: - PDFKit View
+//    private func savePDFToFilesApp() {
+//        guard let data = pdfData else { return }
+//        let fileName = "\(order.orderNumber)_Report.pdf"
+//        let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent(fileName)
+//        do {
+//            try data.write(to: tempURL)
+//            tempFileURL = tempURL
+//            showDocumentPicker = true
+//        } catch {
+//            generationError = "Failed to prepare file: \(error.localizedDescription)"
+//        }
+//    }
+//}
+//
+//struct DocumentPickerView: UIViewControllerRepresentable {
+//    let url: URL
+//    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+//        let picker = UIDocumentPickerViewController(forExporting: [url], asCopy: true)
+//        picker.shouldShowFileExtensions = true
+//        picker.delegate = context.coordinator
+//        return picker
+//    }
+//    func updateUIViewController(_ uiViewController: UIDocumentPickerViewController, context: Context) {}
+//    func makeCoordinator() -> Coordinator { Coordinator(self) }
+//    class Coordinator: NSObject, UIDocumentPickerDelegate {
+//        let parent: DocumentPickerView
+//        init(_ parent: DocumentPickerView) { self.parent = parent }
+//        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+//            UINotificationFeedbackGenerator().notificationOccurred(.success)
+//            try? FileManager.default.removeItem(at: parent.url)
+//        }
+//        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+//            try? FileManager.default.removeItem(at: parent.url)
+//        }
+//    }
+//}
 //
 //struct PDFKitView: UIViewRepresentable {
 //    let data: Data
-//
 //    func makeUIView(context: Context) -> PDFView {
 //        let pdfView = PDFView()
 //        pdfView.autoScales = true
 //        pdfView.displayMode = .singlePageContinuous
 //        pdfView.displayDirection = .vertical
+//        pdfView.backgroundColor = UIColor(AppTheme.background)
+//        pdfView.pageShadowsEnabled = true
 //        pdfView.document = PDFDocument(data: data)
 //        return pdfView
 //    }
-//
 //    func updateUIView(_ pdfView: PDFView, context: Context) {
-//        if pdfView.document == nil {
-//            pdfView.document = PDFDocument(data: data)
-//        }
+//        if pdfView.document == nil { pdfView.document = PDFDocument(data: data) }
 //    }
 //}
-//
-//  WorkOrderPDFPreviewView.swift
-//  CAFMField
-//
-//  UPDATED: Save PDF to Files app
-//
+
 
 import SwiftUI
 import PDFKit
 import FirebaseCore
 import FirebaseFirestore
 
+// MARK: - Share Sheet (UIActivityViewController wrapper)
+struct ShareSheet: UIViewControllerRepresentable {
+    let items: [Any]
+    
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: items, applicationActivities: nil)
+    }
+    
+    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
+}
+
+// MARK: - Work Order PDF Preview View
 struct WorkOrderPDFPreviewView: View {
     let order: WorkOrder
     let workRequest: WorkRequest?
@@ -483,11 +256,9 @@ struct WorkOrderPDFPreviewView: View {
     @State private var pdfData: Data?
     @State private var isLoading = true
     @State private var showShareSheet = false
-    @State private var showSaveSuccess = false
-    @State private var saveError: String?
-    @State private var generationError: String?
     @State private var showDocumentPicker = false
     @State private var tempFileURL: URL?
+    @State private var generationError: String?
 
     private var kpiResult: KPIResult? {
         guard order.status == .COMPLETED else { return nil }
@@ -496,147 +267,176 @@ struct WorkOrderPDFPreviewView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
+            ZStack {
+                AppBackground()
                 if isLoading {
-                    VStack(spacing: 16) {
-                        Spacer()
-                        ProgressView()
-                            .controlSize(.large)
-                        Text("Downloading images and generating PDF...")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                        Text("This may take a moment")
-                            .font(.caption)
-                            .foregroundStyle(.tertiary)
-                        Spacer()
-                    }
+                    loadingView
                 } else if let error = generationError {
-                    VStack(spacing: 16) {
-                        Spacer()
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .font(.system(size: 48))
-                            .foregroundStyle(.orange)
-                        Text("Failed to generate PDF")
-                            .font(.headline)
-                        Text(error)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                        Button("Try Again") {
-                            Task { await generatePDF() }
-                        }
-                        .buttonStyle(.borderedProminent)
-                        Spacer()
-                    }
-                    .padding()
+                    errorView(error)
                 } else if let data = pdfData {
-                    PDFKitView(data: data)
-                        .ignoresSafeArea(edges: .bottom)
+                    VStack(spacing: 0) {
+                        // Top metadata strip
+                        metadataStrip
+                        // PDF
+                        PDFKitView(data: data)
+                        // Bottom action bar
+                        bottomBar
+                    }
                 }
             }
-            .navigationTitle("Work Order PDF")
+            .navigationTitle("Work Order Report")
             .navigationBarTitleDisplayMode(.inline)
+            .navAppearance()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Done") { dismiss() }
-                }
-                ToolbarItem(placement: .primaryAction) {
-                    HStack(spacing: 12) {
-                        // Save to Files button
-                        Button {
-                            savePDFToFilesApp()
-                        } label: {
-                            Label("Save", systemImage: "folder.badge.plus")
-                        }
-                        .disabled(pdfData == nil || isLoading)
-                        
-                        // Share button
-                        Button {
-                            showShareSheet = true
-                        } label: {
-                            Image(systemName: "square.and.arrow.up")
-                        }
-                        .disabled(pdfData == nil || isLoading)
-                    }
+                        .foregroundColor(AppTheme.primary)
+                        .fontWeight(.semibold)
                 }
             }
-            .task {
-                await generatePDF()
-            }
+            .task { await generatePDF() }
             .sheet(isPresented: $showShareSheet) {
-                if let data = pdfData {
-                    ShareSheet(items: [data])
-                }
+                if let data = pdfData { ShareSheet(items: [data]) }
             }
             .sheet(isPresented: $showDocumentPicker) {
-                if let url = tempFileURL {
-                    DocumentPickerView(url: url)
-                }
-            }
-            .alert("Success", isPresented: $showSaveSuccess) {
-                Button("OK", role: .cancel) { }
-            } message: {
-                Text("PDF saved successfully to Files app")
-            }
-            .alert("Error", isPresented: .constant(saveError != nil)) {
-                Button("OK") { saveError = nil }
-            } message: {
-                Text(saveError ?? "")
+                if let url = tempFileURL { DocumentPickerView(url: url) }
             }
         }
     }
-    
+
+    private var metadataStrip: some View {
+        HStack(spacing: 12) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(Color.ordStatusSoft(order.status))
+                    .frame(width: 40, height: 40)
+                Image(systemName: "doc.richtext.fill")
+                    .foregroundColor(Color.ordStatusColor(order.status))
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(order.orderNumber)
+                    .font(.subheadline.weight(.bold))
+                    .foregroundColor(AppTheme.textPrimary)
+                Text(order.assetName)
+                    .font(.caption)
+                    .foregroundColor(AppTheme.textSecondary)
+                    .lineLimit(1)
+            }
+            Spacer()
+            StatusBadge.forOrderStatus(order.status)
+        }
+        .padding(14)
+        .background(AppTheme.surface)
+        .overlay(Rectangle().fill(AppTheme.border).frame(height: 0.5), alignment: .bottom)
+    }
+
+    private var bottomBar: some View {
+        HStack(spacing: 12) {
+            Button { savePDFToFilesApp() } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "folder.badge.plus")
+                    Text("Save to Files").fontWeight(.semibold)
+                }
+                .font(.subheadline)
+                .foregroundColor(AppTheme.primary)
+                .frame(maxWidth: .infinity)
+                .frame(height: 48)
+                .background(AppTheme.primarySoft, in: RoundedRectangle(cornerRadius: 12))
+            }
+            Button { showShareSheet = true } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "square.and.arrow.up")
+                    Text("Share").fontWeight(.semibold)
+                }
+                .font(.subheadline)
+                .foregroundColor(.white)
+                .frame(maxWidth: .infinity)
+                .frame(height: 48)
+                .background(AppTheme.primary, in: RoundedRectangle(cornerRadius: 12))
+                .shadow(color: AppTheme.primary.opacity(0.3), radius: 6, y: 3)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background(AppTheme.surface)
+        .overlay(Rectangle().fill(AppTheme.border).frame(height: 0.5), alignment: .top)
+    }
+
+    private var loadingView: some View {
+        VStack(spacing: 16) {
+            Spacer()
+            ZStack {
+                Circle().fill(AppTheme.primarySoft).frame(width: 80, height: 80)
+                ProgressView().tint(AppTheme.primary).controlSize(.large)
+            }
+            Text("Generating PDF Report")
+                .font(.headline)
+                .foregroundColor(AppTheme.textPrimary)
+            Text("Downloading images and assembling document…")
+                .font(.subheadline)
+                .foregroundColor(AppTheme.textSecondary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 40)
+            Spacer()
+        }
+    }
+
+    private func errorView(_ error: String) -> some View {
+        VStack(spacing: 16) {
+            Spacer()
+            ZStack {
+                Circle().fill(AppTheme.dangerSoft).frame(width: 80, height: 80)
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .font(.title)
+                    .foregroundColor(AppTheme.danger)
+            }
+            Text("Failed to Generate PDF")
+                .font(.headline)
+                .foregroundColor(AppTheme.textPrimary)
+            Text(error)
+                .font(.subheadline)
+                .foregroundColor(AppTheme.textSecondary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 40)
+            ThemedPrimaryButton(title: "Try Again", icon: "arrow.clockwise") {
+                Task { await generatePDF() }
+            }
+            .padding(.horizontal, 40)
+            Spacer()
+        }
+    }
+
     private func generatePDF() async {
         isLoading = true
         generationError = nil
-        
         let result = await WorkOrderPDFService.shared.generatePDF(withImagesFor: order, workRequest: workRequest, kpiResult: kpiResult)
-        
         await MainActor.run {
-            if let data = result {
-                pdfData = data
-                generationError = nil
-            } else {
-                generationError = "Failed to download images or generate PDF"
-            }
+            if let data = result { pdfData = data }
+            else { generationError = "Could not download images or assemble PDF. Check your internet connection." }
             isLoading = false
         }
     }
-    
+
     private func savePDFToFilesApp() {
         guard let data = pdfData else { return }
-        
-        let fileName = "\(order.orderNumber)_\(formatDateForFilename(Date())).pdf"
-        
-        // Create a temporary file URL
+        let fileName = "\(order.orderNumber)_Report.pdf"
         let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent(fileName)
-        
         do {
-            // Write data to temporary file
             try data.write(to: tempURL)
             tempFileURL = tempURL
             showDocumentPicker = true
         } catch {
-            saveError = "Failed to prepare file: \(error.localizedDescription)"
-            UINotificationFeedbackGenerator().notificationOccurred(.error)
+            generationError = "Failed to prepare file: \(error.localizedDescription)"
         }
-    }
-    
-    private func formatDateForFilename(_ date: Date) -> String {
-        let fmt = DateFormatter()
-        fmt.dateFormat = "yyyyMMdd_HHmmss"
-        return fmt.string(from: date)
     }
 }
 
-// MARK: - Document Picker View for saving to Files app
-
+// MARK: - Document Picker View
 struct DocumentPickerView: UIViewControllerRepresentable {
     let url: URL
     
     func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
         let picker = UIDocumentPickerViewController(forExporting: [url], asCopy: true)
-        picker.allowsMultipleSelection = false
         picker.shouldShowFileExtensions = true
         picker.delegate = context.coordinator
         return picker
@@ -644,53 +444,39 @@ struct DocumentPickerView: UIViewControllerRepresentable {
     
     func updateUIViewController(_ uiViewController: UIDocumentPickerViewController, context: Context) {}
     
-    func makeCoordinator() -> Coordinator {
-        Coordinator(self)
-    }
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
     
     class Coordinator: NSObject, UIDocumentPickerDelegate {
         let parent: DocumentPickerView
-        
-        init(_ parent: DocumentPickerView) {
-            self.parent = parent
-        }
+        init(_ parent: DocumentPickerView) { self.parent = parent }
         
         func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
-            // File was saved by the user
             UINotificationFeedbackGenerator().notificationOccurred(.success)
-            print("✅ File saved to: \(urls.first?.path ?? "unknown")")
-            
-            // Clean up temp file
             try? FileManager.default.removeItem(at: parent.url)
         }
         
         func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
-            // Clean up temp file
             try? FileManager.default.removeItem(at: parent.url)
         }
     }
 }
 
-// MARK: - PDFKit View
-
+// MARK: - PDF Kit View
 struct PDFKitView: UIViewRepresentable {
     let data: Data
-
+    
     func makeUIView(context: Context) -> PDFView {
         let pdfView = PDFView()
         pdfView.autoScales = true
         pdfView.displayMode = .singlePageContinuous
         pdfView.displayDirection = .vertical
+        pdfView.backgroundColor = UIColor(AppTheme.background)
+        pdfView.pageShadowsEnabled = true
         pdfView.document = PDFDocument(data: data)
         return pdfView
     }
-
+    
     func updateUIView(_ pdfView: PDFView, context: Context) {
-        if pdfView.document == nil {
-            pdfView.document = PDFDocument(data: data)
-        }
+        if pdfView.document == nil { pdfView.document = PDFDocument(data: data) }
     }
 }
-
-// MARK: - Note: ShareSheet is already defined elsewhere in your project
-// Do NOT redeclare it here. It should be available from a shared location.

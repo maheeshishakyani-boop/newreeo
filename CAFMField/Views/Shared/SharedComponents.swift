@@ -1,42 +1,265 @@
+//
+//import SwiftUI
+//import PhotosUI
+//
+//// MARK: - Status Badge
+//struct StatusBadge: View {
+//    let text: String
+//    let color: Color
+//
+//    init(_ text: String, color: Color = .blue) {
+//        self.text = text
+//        self.color = color
+//    }
+//
+//    var body: some View {
+//        Text(text)
+//            .font(.caption.weight(.semibold))
+//            .padding(.horizontal, 10)
+//            .padding(.vertical, 4)
+//            .background(color.opacity(0.15))
+//            .foregroundStyle(color)
+//            .clipShape(Capsule())
+//    }
+//
+//    static func forRequestStatus(_ status: RequestStatus) -> StatusBadge {
+//        switch status {
+//        case .PENDING: return StatusBadge("Pending", color: .orange)
+//        case .APPROVED: return StatusBadge("Approved", color: .green)
+//        case .REJECTED: return StatusBadge("Rejected", color: .red)
+//        }
+//    }
+//
+//    static func forOrderStatus(_ status: OrderStatus) -> StatusBadge {
+//        switch status {
+//        case .ASSIGNED: return StatusBadge("Assigned", color: .blue)
+//        case .IN_PROGRESS: return StatusBadge("In Progress", color: .orange)
+//        case .ON_HOLD: return StatusBadge("On Hold", color: .purple)
+//        case .COMPLETED: return StatusBadge("Completed", color: .green)
+//        case .CANCELLED: return StatusBadge("Cancelled", color: .red)
+//        }
+//    }
+//}
+//
+//// MARK: - Priority Badge
+//struct PriorityBadge: View {
+//    let priority: RequestPriority
+//
+//    var body: some View {
+//        Label(priority.rawValue, systemImage: priority.icon)
+//            .font(.caption.weight(.semibold))
+//            .padding(.horizontal, 10)
+//            .padding(.vertical, 4)
+//            .background(priorityColor.opacity(0.15))
+//            .foregroundStyle(priorityColor)
+//            .clipShape(Capsule())
+//    }
+//
+//    private var priorityColor: Color {
+//        switch priority {
+//        case .EMERGENCY: return .red
+//        case .URGENT: return .orange
+//        case .NORMAL: return .green
+//        }
+//    }
+//}
+//
+//// MARK: - Dashboard Stat Card
+//struct StatCard: View {
+//    let title: String
+//    let value: Int
+//    let icon: String
+//    let color: Color
+//
+//    var body: some View {
+//        VStack(spacing: 8) {
+//            Image(systemName: icon)
+//                .font(.title2)
+//                .foregroundStyle(color)
+//            Text("\(value)")
+//                .font(.title.bold())
+//                .foregroundStyle(.primary)
+//            Text(title)
+//                .font(.caption)
+//                .foregroundStyle(.secondary)
+//                .multilineTextAlignment(.center)
+//        }
+//        .frame(maxWidth: .infinity)
+//        .padding(.vertical, 16)
+//        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+//    }
+//}
+//
+//// MARK: - Section Header
+//struct SectionHeader: View {
+//    let title: String
+//    var action: String?
+//    var onAction: (() -> Void)?
+//
+//    var body: some View {
+//        HStack {
+//            Text(title)
+//                .font(.headline)
+//            Spacer()
+//            if let action, let onAction {
+//                Button(action, action: onAction)
+//                    .font(.subheadline)
+//            }
+//        }
+//        .padding(.horizontal)
+//    }
+//}
+//
+//// MARK: - Image Picker (PHPicker for simulator compatibility)
+//struct ImagePicker: UIViewControllerRepresentable {
+//    @Binding var image: UIImage?
+//    var onPick: ((UIImage) -> Void)?
+//    @Environment(\.dismiss) private var dismiss
+//
+//    func makeUIViewController(context: Context) -> PHPickerViewController {
+//        var config = PHPickerConfiguration()
+//        config.selectionLimit = 1
+//        config.filter = .images
+//        let picker = PHPickerViewController(configuration: config)
+//        picker.delegate = context.coordinator
+//        return picker
+//    }
+//
+//    func updateUIViewController(_ uvc: PHPickerViewController, context: Context) {}
+//
+//    func makeCoordinator() -> Coordinator { Coordinator(self) }
+//
+//    class Coordinator: NSObject, PHPickerViewControllerDelegate {
+//        let parent: ImagePicker
+//        init(_ parent: ImagePicker) { self.parent = parent }
+//
+//        func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+//            parent.dismiss()
+//            guard let provider = results.first?.itemProvider, provider.canLoadObject(ofClass: UIImage.self) else { return }
+//            provider.loadObject(ofClass: UIImage.self) { image, _ in
+//                DispatchQueue.main.async {
+//                    if let img = image as? UIImage {
+//                        self.parent.image = img
+//                        self.parent.onPick?(img)
+//                    }
+//                }
+//            }
+//        }
+//    }
+//}
+//
+//// MARK: - Async Image with Placeholder
+//struct RemoteImage: View {
+//    let url: String?
+//
+//    var body: some View {
+//        if let urlStr = url, let u = URL(string: urlStr) {
+//            AsyncImage(url: u) { phase in
+//                switch phase {
+//                case .success(let img):
+//                    img.resizable().aspectRatio(contentMode: .fill)
+//                case .failure:
+//                    Image(systemName: "photo").foregroundStyle(.secondary)
+//                case .empty:
+//                    ProgressView()
+//                @unknown default:
+//                    EmptyView()
+//                }
+//            }
+//        } else {
+//            Image(systemName: "photo")
+//                .foregroundStyle(.secondary)
+//        }
+//    }
+//}
+//
+//// MARK: - Empty State
+//struct EmptyStateView: View {
+//    let icon: String
+//    let title: String
+//    let subtitle: String
+//
+//    var body: some View {
+//        VStack(spacing: 12) {
+//            Image(systemName: icon)
+//                .font(.system(size: 48))
+//                .foregroundStyle(.tertiary)
+//            Text(title)
+//                .font(.headline)
+//            Text(subtitle)
+//                .font(.subheadline)
+//                .foregroundStyle(.secondary)
+//                .multilineTextAlignment(.center)
+//        }
+//        .padding(40)
+//        .frame(maxWidth: .infinity)
+//    }
+//}
+//
+//// MARK: - Loading Overlay
+//struct LoadingOverlay: ViewModifier {
+//    let isLoading: Bool
+//    func body(content: Content) -> some View {
+//        content.overlay {
+//            if isLoading {
+//                ZStack {
+//                    Color.black.opacity(0.15).ignoresSafeArea()
+//                    ProgressView()
+//                        .controlSize(.large)
+//                        .padding(24)
+//                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+//                }
+//            }
+//        }
+//    }
+//}
+//
+//extension View {
+//    func loadingOverlay(_ isLoading: Bool) -> some View {
+//        modifier(LoadingOverlay(isLoading: isLoading))
+//    }
+//}
+
 
 import SwiftUI
 import PhotosUI
 
-// MARK: - Status Badge
+// MARK: - Status Badge (uses new theme)
 struct StatusBadge: View {
     let text: String
     let color: Color
+    var soft: Color? = nil
 
-    init(_ text: String, color: Color = .blue) {
+    init(_ text: String, color: Color = AppTheme.primary, soft: Color? = nil) {
         self.text = text
         self.color = color
+        self.soft = soft
     }
 
     var body: some View {
         Text(text)
             .font(.caption.weight(.semibold))
             .padding(.horizontal, 10)
-            .padding(.vertical, 4)
-            .background(color.opacity(0.15))
-            .foregroundStyle(color)
-            .clipShape(Capsule())
+            .padding(.vertical, 5)
+            .background(soft ?? color.opacity(0.12), in: Capsule())
+            .foregroundColor(color)
     }
 
     static func forRequestStatus(_ status: RequestStatus) -> StatusBadge {
         switch status {
-        case .PENDING: return StatusBadge("Pending", color: .orange)
-        case .APPROVED: return StatusBadge("Approved", color: .green)
-        case .REJECTED: return StatusBadge("Rejected", color: .red)
+        case .PENDING: return StatusBadge("Pending", color: AppTheme.warning, soft: AppTheme.warningSoft)
+        case .APPROVED: return StatusBadge("Approved", color: AppTheme.success, soft: AppTheme.successSoft)
+        case .REJECTED: return StatusBadge("Rejected", color: AppTheme.danger, soft: AppTheme.dangerSoft)
         }
     }
 
     static func forOrderStatus(_ status: OrderStatus) -> StatusBadge {
         switch status {
-        case .ASSIGNED: return StatusBadge("Assigned", color: .blue)
-        case .IN_PROGRESS: return StatusBadge("In Progress", color: .orange)
-        case .ON_HOLD: return StatusBadge("On Hold", color: .purple)
-        case .COMPLETED: return StatusBadge("Completed", color: .green)
-        case .CANCELLED: return StatusBadge("Cancelled", color: .red)
+        case .ASSIGNED: return StatusBadge("Assigned", color: AppTheme.primary, soft: AppTheme.primarySoft)
+        case .IN_PROGRESS: return StatusBadge("In Progress", color: AppTheme.warning, soft: AppTheme.warningSoft)
+        case .ON_HOLD: return StatusBadge("On Hold", color: AppTheme.purple, soft: AppTheme.purpleSoft)
+        case .COMPLETED: return StatusBadge("Completed", color: AppTheme.success, soft: AppTheme.successSoft)
+        case .CANCELLED: return StatusBadge("Cancelled", color: AppTheme.danger, soft: AppTheme.dangerSoft)
         }
     }
 }
@@ -46,25 +269,18 @@ struct PriorityBadge: View {
     let priority: RequestPriority
 
     var body: some View {
-        Label(priority.rawValue, systemImage: priority.icon)
-            .font(.caption.weight(.semibold))
-            .padding(.horizontal, 10)
-            .padding(.vertical, 4)
-            .background(priorityColor.opacity(0.15))
-            .foregroundStyle(priorityColor)
-            .clipShape(Capsule())
-    }
-
-    private var priorityColor: Color {
-        switch priority {
-        case .EMERGENCY: return .red
-        case .URGENT: return .orange
-        case .NORMAL: return .green
+        HStack(spacing: 4) {
+            Image(systemName: priority.icon).font(.caption2)
+            Text(priority.rawValue).font(.caption.weight(.semibold))
         }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .background(Color.priSoft(priority), in: Capsule())
+        .foregroundColor(Color.priColor(priority))
     }
 }
 
-// MARK: - Dashboard Stat Card
+// MARK: - Generic Stat Card
 struct StatCard: View {
     let title: String
     let value: Int
@@ -73,20 +289,13 @@ struct StatCard: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            Image(systemName: icon)
-                .font(.title2)
-                .foregroundStyle(color)
-            Text("\(value)")
-                .font(.title.bold())
-                .foregroundStyle(.primary)
-            Text(title)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            Image(systemName: icon).font(.title2).foregroundColor(color)
+            Text("\(value)").font(.title.bold()).foregroundColor(AppTheme.textPrimary)
+            Text(title).font(.caption).foregroundColor(AppTheme.textSecondary)
                 .multilineTextAlignment(.center)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 16)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+        .frame(maxWidth: .infinity).padding(.vertical, 16)
+        .appCard()
     }
 }
 
@@ -98,19 +307,17 @@ struct SectionHeader: View {
 
     var body: some View {
         HStack {
-            Text(title)
-                .font(.headline)
+            Text(title).font(.headline).foregroundColor(AppTheme.textPrimary)
             Spacer()
             if let action, let onAction {
-                Button(action, action: onAction)
-                    .font(.subheadline)
+                Button(action, action: onAction).font(.subheadline).foregroundColor(AppTheme.primary)
             }
         }
         .padding(.horizontal)
     }
 }
 
-// MARK: - Image Picker (PHPicker for simulator compatibility)
+// MARK: - Image Picker
 struct ImagePicker: UIViewControllerRepresentable {
     @Binding var image: UIImage?
     var onPick: ((UIImage) -> Void)?
@@ -126,13 +333,11 @@ struct ImagePicker: UIViewControllerRepresentable {
     }
 
     func updateUIViewController(_ uvc: PHPickerViewController, context: Context) {}
-
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     class Coordinator: NSObject, PHPickerViewControllerDelegate {
         let parent: ImagePicker
         init(_ parent: ImagePicker) { self.parent = parent }
-
         func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
             parent.dismiss()
             guard let provider = results.first?.itemProvider, provider.canLoadObject(ofClass: UIImage.self) else { return }
@@ -148,7 +353,7 @@ struct ImagePicker: UIViewControllerRepresentable {
     }
 }
 
-// MARK: - Async Image with Placeholder
+// MARK: - Remote Image
 struct RemoteImage: View {
     let url: String?
 
@@ -156,43 +361,26 @@ struct RemoteImage: View {
         if let urlStr = url, let u = URL(string: urlStr) {
             AsyncImage(url: u) { phase in
                 switch phase {
-                case .success(let img):
-                    img.resizable().aspectRatio(contentMode: .fill)
-                case .failure:
-                    Image(systemName: "photo").foregroundStyle(.secondary)
-                case .empty:
-                    ProgressView()
-                @unknown default:
-                    EmptyView()
+                case .success(let img): img.resizable().aspectRatio(contentMode: .fill)
+                case .failure: Image(systemName: "photo").foregroundColor(AppTheme.textTertiary)
+                case .empty: ProgressView().tint(AppTheme.primary)
+                @unknown default: EmptyView()
                 }
             }
         } else {
-            Image(systemName: "photo")
-                .foregroundStyle(.secondary)
+            Image(systemName: "photo").foregroundColor(AppTheme.textTertiary)
         }
     }
 }
 
-// MARK: - Empty State
+// MARK: - Empty State (legacy)
 struct EmptyStateView: View {
     let icon: String
     let title: String
     let subtitle: String
 
     var body: some View {
-        VStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.system(size: 48))
-                .foregroundStyle(.tertiary)
-            Text(title)
-                .font(.headline)
-            Text(subtitle)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-        }
-        .padding(40)
-        .frame(maxWidth: .infinity)
+        AppEmptyState(icon: icon, title: title, subtitle: subtitle)
     }
 }
 
@@ -206,8 +394,10 @@ struct LoadingOverlay: ViewModifier {
                     Color.black.opacity(0.15).ignoresSafeArea()
                     ProgressView()
                         .controlSize(.large)
+                        .tint(AppTheme.primary)
                         .padding(24)
-                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+                        .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 16))
+                        .shadow(radius: 12)
                 }
             }
         }

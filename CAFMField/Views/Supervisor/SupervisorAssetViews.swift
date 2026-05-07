@@ -1,17 +1,8 @@
-////
-////  SupervisorAssetViews.swift
-////  CAFMField
-////
-////  Location: Views/Supervisor/SupervisorAssetViews.swift
-////
 //
 //import SwiftUI
 //import MapKit
 //import CoreLocation
 //
-//// ═══════════════════════════════════════════════════════════════
-//// MARK: - Supervisor Asset List View
-//// ═══════════════════════════════════════════════════════════════
 //
 //struct SupervisorAssetListView: View {
 //    @ObservedObject var vm: SupervisorViewModel
@@ -19,52 +10,133 @@
 //    @State private var selectedContractId: String = ""
 //    @State private var boundaryAsset: Asset?
 //    @State private var animateCards = false
+//    @State private var searchText = ""
+//    @State private var currentPage = 1
+//    private let pageSize = 5
 //
 //    private var filteredContracts: [Contract] {
 //        guard !selectedCompanyId.isEmpty else { return [] }
 //        return vm.contracts.filter { $0.companyId == selectedCompanyId }
 //    }
 //
-//    private var filteredAssets: [Asset] {
+//    private var contractAssets: [Asset] {
 //        guard !selectedContractId.isEmpty else { return [] }
 //        return vm.assets.filter { $0.contractId == selectedContractId }
+//    }
+//
+//    private var filtered: [Asset] {
+//        if searchText.isEmpty { return contractAssets }
+//        return contractAssets.filter {
+//            $0.assetTag.localizedCaseInsensitiveContains(searchText) ||
+//            $0.name.localizedCaseInsensitiveContains(searchText)
+//        }
+//    }
+//
+//    private var paged: [Asset] {
+//        let s = (currentPage - 1) * pageSize
+//        let e = min(s + pageSize, filtered.count)
+//        guard s < filtered.count else { return [] }
+//        return Array(filtered[s..<e])
+//    }
+//
+//    private var totalPages: Int {
+//        max(1, Int(ceil(Double(filtered.count) / Double(pageSize))))
 //    }
 //
 //    var body: some View {
 //        NavigationStack {
 //            ZStack {
-//                Color(.systemGroupedBackground).ignoresSafeArea()
-//
+//                AppBackground()
 //                VStack(spacing: 0) {
-//                    filterBar
-//                        .padding(.horizontal, 16)
-//                        .padding(.top, 8)
-//                        .padding(.bottom, 12)
-//                        .background {
-//                            Rectangle()
-//                                .fill(Color(.systemGroupedBackground))
-//                                .shadow(color: .black.opacity(0.05), radius: 6, y: 3)
-//                                .ignoresSafeArea(edges: .top)
+//                    VStack(spacing: 10) {
+//                        filterMenu(icon: "building.2.fill",
+//                                   placeholder: "Select company…",
+//                                   selection: $selectedCompanyId,
+//                                   items: vm.companies.map { ($0.id ?? "", $0.companyName) })
+//
+//                        filterMenu(icon: "doc.text.fill",
+//                                   placeholder: "Select contract…",
+//                                   selection: $selectedContractId,
+//                                   items: filteredContracts.map { ($0.id ?? "", $0.contractName) })
+//                            .disabled(selectedCompanyId.isEmpty)
+//                            .opacity(selectedCompanyId.isEmpty ? 0.5 : 1)
+//
+//                        if !selectedContractId.isEmpty {
+//                            ThemedSearchBar(text: $searchText, placeholder: "Search by asset tag or name…")
 //                        }
+//                    }
+//                    .padding(.horizontal, 16)
+//                    .padding(.top, 12)
+//                    .padding(.bottom, 10)
 //
 //                    if selectedContractId.isEmpty {
-//                        placeholderView
-//                    } else if filteredAssets.isEmpty && !vm.isLoading {
-//                        emptyAssetsView
+//                        Spacer()
+//                        DarkEmptyState(icon: "line.3.horizontal.decrease.circle",
+//                                       title: "Select Filters",
+//                                       subtitle: "Choose a company and contract to view assets")
+//                        Spacer()
+//                    } else if contractAssets.isEmpty && !vm.isLoading {
+//                        Spacer()
+//                        DarkEmptyState(icon: "mappin.slash",
+//                                       title: "No Assets Found",
+//                                       subtitle: "No assets have been registered under this contract")
+//                        Spacer()
 //                    } else {
-//                        assetListView
+//                        HStack {
+//                            Text("\(filtered.count) asset\(filtered.count == 1 ? "" : "s")")
+//                                .font(.caption)
+//                                .foregroundColor(AppTheme.textSecondary)
+//                            Spacer()
+//                        }
+//                        .padding(.horizontal, 20)
+//                        .padding(.bottom, 4)
+//
+//                        if paged.isEmpty {
+//                            Spacer()
+//                            DarkEmptyState(icon: "magnifyingglass",
+//                                           title: "No Matches",
+//                                           subtitle: "Try a different asset tag or name")
+//                            Spacer()
+//                        } else {
+//                            ScrollView {
+//                                LazyVStack(spacing: 14) {
+//                                    ForEach(Array(paged.enumerated()), id: \.element.id) { index, asset in
+//                                        AssetCard(asset: asset) { boundaryAsset = asset }
+//                                            .offset(y: animateCards ? 0 : 20)
+//                                            .opacity(animateCards ? 1 : 0)
+//                                            .animation(
+//                                                .spring(response: 0.45, dampingFraction: 0.8)
+//                                                    .delay(Double(index) * 0.05),
+//                                                value: animateCards
+//                                            )
+//                                    }
+//                                }
+//                                .padding(16)
+//                            }
+//                        }
+//
+//                        PaginationView(currentPage: currentPage, totalPages: totalPages) { page in
+//                            currentPage = page
+//                        }
+//                        .background(AppTheme.bgTop)
 //                    }
 //                }
 //            }
 //            .navigationTitle("Assets")
 //            .navigationBarTitleDisplayMode(.large)
+//            .preferredColorScheme(.dark)
+//            .toolbarBackground(AppTheme.bgTop, for: .navigationBar)
+//            .toolbarBackground(.visible, for: .navigationBar)
+//            .toolbarColorScheme(.dark, for: .navigationBar)
 //            .onChange(of: selectedCompanyId) { _ in
-//                withAnimation(.easeOut(duration: 0.2)) {
-//                    selectedContractId = ""
-//                    animateCards = false
-//                }
+//                selectedContractId = ""
+//                searchText = ""
+//                currentPage = 1
+//                animateCards = false
 //            }
 //            .onChange(of: selectedContractId) { _ in
+//                searchText = ""
+//                currentPage = 1
 //                if !selectedContractId.isEmpty {
 //                    animateCards = false
 //                    Task {
@@ -75,6 +147,7 @@
 //                    }
 //                }
 //            }
+//            .onChange(of: searchText) { _ in currentPage = 1 }
 //            .task {
 //                await vm.loadCompanies()
 //                await vm.loadContracts()
@@ -92,146 +165,36 @@
 //        }
 //    }
 //
-//    // MARK: - Filter Bar
-//    private var filterBar: some View {
-//        VStack(spacing: 10) {
-//            HStack(spacing: 10) {
-//                Image(systemName: "building.2.fill")
-//                    .font(.subheadline)
-//                    .foregroundStyle(.blue)
-//                    .frame(width: 28)
-//                Menu {
-//                    Button("Select company…") { selectedCompanyId = "" }
-//                    Divider()
-//                    ForEach(vm.companies) { c in
-//                        Button {
-//                            selectedCompanyId = c.id ?? ""
-//                        } label: {
-//                            HStack {
-//                                Text(c.companyName)
-//                                if selectedCompanyId == c.id { Image(systemName: "checkmark") }
-//                            }
-//                        }
-//                    }
+//    private func filterMenu(icon: String, placeholder: String, selection: Binding<String>, items: [(String, String)]) -> some View {
+//        Menu {
+//            Button(placeholder) { selection.wrappedValue = "" }
+//            Divider()
+//            ForEach(items, id: \.0) { id, name in
+//                Button {
+//                    selection.wrappedValue = id
 //                } label: {
 //                    HStack {
-//                        Text(vm.companies.first(where: { $0.id == selectedCompanyId })?.companyName ?? "Select company…")
-//                            .foregroundStyle(selectedCompanyId.isEmpty ? .secondary : .primary)
-//                            .lineLimit(1)
-//                        Spacer()
-//                        Image(systemName: "chevron.up.chevron.down")
-//                            .font(.caption).foregroundStyle(.tertiary)
-//                    }
-//                    .padding(.horizontal, 12).padding(.vertical, 10)
-//                    .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 10))
-//                }
-//            }
-//
-//            HStack(spacing: 10) {
-//                Image(systemName: "doc.text.fill")
-//                    .font(.subheadline)
-//                    .foregroundStyle(.orange)
-//                    .frame(width: 28)
-//                Menu {
-//                    Button("Select contract…") { selectedContractId = "" }
-//                    Divider()
-//                    ForEach(filteredContracts) { c in
-//                        Button {
-//                            selectedContractId = c.id ?? ""
-//                        } label: {
-//                            HStack {
-//                                Text(c.contractName)
-//                                if selectedContractId == c.id { Image(systemName: "checkmark") }
-//                            }
-//                        }
-//                    }
-//                } label: {
-//                    HStack {
-//                        Text(filteredContracts.first(where: { $0.id == selectedContractId })?.contractName ?? "Select contract…")
-//                            .foregroundStyle(selectedContractId.isEmpty ? .secondary : .primary)
-//                            .lineLimit(1)
-//                        Spacer()
-//                        Image(systemName: "chevron.up.chevron.down")
-//                            .font(.caption).foregroundStyle(.tertiary)
-//                    }
-//                    .padding(.horizontal, 12).padding(.vertical, 10)
-//                    .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 10))
-//                }
-//                .disabled(selectedCompanyId.isEmpty)
-//                .opacity(selectedCompanyId.isEmpty ? 0.5 : 1)
-//            }
-//        }
-//    }
-//
-//    // MARK: - Asset List
-//    private var assetListView: some View {
-//        ScrollView {
-//            LazyVStack(spacing: 14) {
-//                HStack(spacing: 6) {
-//                    Image(systemName: "cube.fill").font(.caption).foregroundStyle(.secondary)
-//                    Text("\(filteredAssets.count) asset\(filteredAssets.count == 1 ? "" : "s")")
-//                        .font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
-//                    Spacer()
-//                    let withBoundary = filteredAssets.filter { ($0.boundaryCoordinates ?? []).count > 0 }.count
-//                    if withBoundary > 0 {
-//                        HStack(spacing: 4) {
-//                            Image(systemName: "shield.checkered").font(.caption2)
-//                            Text("\(withBoundary) with boundary").font(.caption)
-//                        }.foregroundStyle(.green)
+//                        Text(name)
+//                        if selection.wrappedValue == id { Image(systemName: "checkmark") }
 //                    }
 //                }
-//                .padding(.horizontal, 20).padding(.top, 12)
-//
-//                ForEach(Array(filteredAssets.enumerated()), id: \.element.id) { index, asset in
-//                    AssetCard(asset: asset) { boundaryAsset = asset }
-//                        .padding(.horizontal, 16)
-//                        .offset(y: animateCards ? 0 : 30)
-//                        .opacity(animateCards ? 1 : 0)
-//                        .animation(
-//                            .spring(response: 0.45, dampingFraction: 0.78).delay(Double(index) * 0.06),
-//                            value: animateCards
-//                        )
-//                }
 //            }
-//            .padding(.bottom, 24)
-//        }
-//    }
-//
-//    private var placeholderView: some View {
-//        VStack(spacing: 16) {
-//            Spacer()
-//            ZStack {
-//                Circle().fill(.blue.opacity(0.06)).frame(width: 110, height: 110)
-//                Image(systemName: "line.3.horizontal.decrease.circle")
-//                    .font(.system(size: 36, weight: .light)).foregroundStyle(.blue.opacity(0.45))
+//        } label: {
+//            HStack(spacing: 12) {
+//                Image(systemName: icon).foregroundColor(AppTheme.accent).frame(width: 24)
+//                Text(items.first(where: { $0.0 == selection.wrappedValue })?.1 ?? placeholder)
+//                    .foregroundColor(selection.wrappedValue.isEmpty ? AppTheme.textTertiary : .white)
+//                    .lineLimit(1)
+//                Spacer()
+//                Image(systemName: "chevron.up.chevron.down")
+//                    .font(.caption)
+//                    .foregroundColor(AppTheme.textTertiary)
 //            }
-//            Text("Select Filters").font(.title3.weight(.semibold))
-//            Text("Choose a company and contract\nto view their assets")
-//                .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
-//            Spacer()
-//        }
-//    }
-//
-//    private var emptyAssetsView: some View {
-//        VStack(spacing: 16) {
-//            Spacer()
-//            ZStack {
-//                Circle().fill(.orange.opacity(0.06)).frame(width: 110, height: 110)
-//                Image(systemName: "mappin.slash")
-//                    .font(.system(size: 36, weight: .light)).foregroundStyle(.orange.opacity(0.45))
-//            }
-//            Text("No Assets Found").font(.title3.weight(.semibold))
-//            Text("No assets have been registered\nunder this contract yet")
-//                .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
-//            Spacer()
+//            .padding(14)
+//            .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.fieldRadius))
 //        }
 //    }
 //}
-//
-//
-//// ═══════════════════════════════════════════════════════════════
-//// MARK: - Asset Card
-//// ═══════════════════════════════════════════════════════════════
 //
 //struct AssetCard: View {
 //    let asset: Asset
@@ -248,21 +211,21 @@
 //            .frame(height: 130)
 //            .clipped()
 //
-//            VStack(alignment: .leading, spacing: 10) {
+//            VStack(alignment: .leading, spacing: 12) {
 //                HStack(alignment: .top) {
 //                    VStack(alignment: .leading, spacing: 3) {
-//                        Text(asset.name).font(.headline)
-//                        Text(asset.assetTag).font(.caption.monospaced()).foregroundStyle(.secondary)
+//                        Text(asset.name)
+//                            .font(.headline)
+//                            .foregroundColor(.white)
+//                        Text(asset.assetTag)
+//                            .font(.caption.monospaced())
+//                            .foregroundColor(AppTheme.textSecondary)
 //                    }
 //                    Spacer()
-//                    Text(asset.status)
-//                        .font(.caption2.weight(.bold)).textCase(.uppercase).tracking(0.3)
-//                        .padding(.horizontal, 8).padding(.vertical, 4)
-//                        .background(
-//                            asset.status == "ACTIVE" ? Color.green.opacity(0.1) : Color.gray.opacity(0.1),
-//                            in: Capsule()
-//                        )
-//                        .foregroundStyle(asset.status == "ACTIVE" ? .green : .gray)
+//                    ThemedChip(
+//                        text: asset.status,
+//                        color: asset.status == "ACTIVE" ? AppTheme.success : .gray
+//                    )
 //                }
 //
 //                HStack(spacing: 8) {
@@ -270,13 +233,16 @@
 //                    infoChip(icon: "person.fill", text: asset.technicianName)
 //                }
 //
-//                Divider()
+//                Divider().background(AppTheme.divider)
 //
 //                HStack {
 //                    HStack(spacing: 6) {
-//                        Circle().fill(hasBoundary ? .green : .orange).frame(width: 8, height: 8)
+//                        Circle()
+//                            .fill(hasBoundary ? AppTheme.success : .orange)
+//                            .frame(width: 8, height: 8)
 //                        Text(hasBoundary ? "Boundary set" : "No boundary")
-//                            .font(.caption.weight(.medium)).foregroundStyle(hasBoundary ? .green : .orange)
+//                            .font(.caption.weight(.medium))
+//                            .foregroundColor(hasBoundary ? AppTheme.success : .orange)
 //                    }
 //                    Spacer()
 //                    Button {
@@ -285,21 +251,20 @@
 //                    } label: {
 //                        HStack(spacing: 5) {
 //                            Image(systemName: hasBoundary ? "pencil.and.outline" : "plus.viewfinder")
-//                                .font(.caption.weight(.semibold))
-//                            Text(hasBoundary ? "Edit Boundary" : "Add Boundary")
-//                                .font(.caption.weight(.semibold))
+//                            Text(hasBoundary ? "Edit" : "Add Boundary")
 //                        }
-//                        .padding(.horizontal, 14).padding(.vertical, 8)
-//                        .background(.blue, in: Capsule()).foregroundStyle(.white)
+//                        .font(.caption.weight(.semibold))
+//                        .foregroundColor(.white)
+//                        .padding(.horizontal, 14)
+//                        .padding(.vertical, 8)
+//                        .background(AppTheme.accent, in: Capsule())
 //                    }
 //                    .buttonStyle(.plain)
 //                }
 //            }
 //            .padding(14)
 //        }
-//        .background(Color(.secondarySystemGroupedBackground))
-//        .clipShape(RoundedRectangle(cornerRadius: 16))
-//        .shadow(color: .black.opacity(0.06), radius: 12, y: 5)
+//        .glassCard()
 //    }
 //
 //    private func infoChip(icon: String, text: String) -> some View {
@@ -307,12 +272,12 @@
 //            Image(systemName: icon).font(.caption2)
 //            Text(text).font(.caption).lineLimit(1)
 //        }
-//        .foregroundStyle(.secondary)
-//        .padding(.horizontal, 8).padding(.vertical, 4)
-//        .background(Color(.tertiarySystemFill), in: Capsule())
+//        .foregroundColor(AppTheme.textSecondary)
+//        .padding(.horizontal, 8)
+//        .padding(.vertical, 4)
+//        .background(AppTheme.surface, in: Capsule())
 //    }
 //}
-//
 //
 //// ═══════════════════════════════════════════════════════════════
 //// MARK: - Mini Map Preview
@@ -1078,74 +1043,143 @@
 //        .refreshable { await vm.loadAssets(contractId: contract.id) }
 //    }
 //}
-
 //
-//  SupervisorAssetViews.swift
-//  CAFMField
 //
-//  Location: Views/Supervisor/SupervisorAssetViews.swift
-//
-
 import SwiftUI
 import MapKit
 import CoreLocation
 
-// ═══════════════════════════════════════════════════════════════
 // MARK: - Supervisor Asset List View
-// ═══════════════════════════════════════════════════════════════
-
 struct SupervisorAssetListView: View {
     @ObservedObject var vm: SupervisorViewModel
     @State private var selectedCompanyId: String = ""
     @State private var selectedContractId: String = ""
     @State private var boundaryAsset: Asset?
     @State private var animateCards = false
+    @State private var searchText = ""
+    @State private var currentPage = 1
+    private let pageSize = 5
 
     private var filteredContracts: [Contract] {
         guard !selectedCompanyId.isEmpty else { return [] }
         return vm.contracts.filter { $0.companyId == selectedCompanyId }
     }
 
-    private var filteredAssets: [Asset] {
+    private var contractAssets: [Asset] {
         guard !selectedContractId.isEmpty else { return [] }
         return vm.assets.filter { $0.contractId == selectedContractId }
+    }
+
+    private var filtered: [Asset] {
+        if searchText.isEmpty { return contractAssets }
+        return contractAssets.filter {
+            $0.assetTag.localizedCaseInsensitiveContains(searchText) ||
+            $0.name.localizedCaseInsensitiveContains(searchText)
+        }
+    }
+
+    private var paged: [Asset] {
+        let s = (currentPage - 1) * pageSize
+        let e = min(s + pageSize, filtered.count)
+        guard s < filtered.count else { return [] }
+        return Array(filtered[s..<e])
+    }
+
+    private var totalPages: Int {
+        max(1, Int(ceil(Double(filtered.count) / Double(pageSize))))
     }
 
     var body: some View {
         NavigationStack {
             ZStack {
-                Color(.systemGroupedBackground).ignoresSafeArea()
-
+                AppBackground()
                 VStack(spacing: 0) {
-                    filterBar
-                        .padding(.horizontal, 16)
-                        .padding(.top, 8)
-                        .padding(.bottom, 12)
-                        .background {
-                            Rectangle()
-                                .fill(Color(.systemGroupedBackground))
-                                .shadow(color: .black.opacity(0.05), radius: 6, y: 3)
-                                .ignoresSafeArea(edges: .top)
+                    VStack(spacing: 10) {
+                        filterMenu(icon: "building.2.fill",
+                                   placeholder: "Select company…",
+                                   selection: $selectedCompanyId,
+                                   items: vm.companies.map { ($0.id ?? "", $0.companyName) })
+
+                        filterMenu(icon: "doc.text.fill",
+                                   placeholder: "Select contract…",
+                                   selection: $selectedContractId,
+                                   items: filteredContracts.map { ($0.id ?? "", $0.contractName) })
+                            .disabled(selectedCompanyId.isEmpty)
+                            .opacity(selectedCompanyId.isEmpty ? 0.5 : 1)
+
+                        if !selectedContractId.isEmpty {
+                            ThemedSearchBar(text: $searchText, placeholder: "Search by asset tag or name…")
                         }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.top, 12)
+                    .padding(.bottom, 10)
 
                     if selectedContractId.isEmpty {
-                        placeholderView
-                    } else if filteredAssets.isEmpty && !vm.isLoading {
-                        emptyAssetsView
+                        Spacer()
+                        AppEmptyState(icon: "line.3.horizontal.decrease.circle",
+                                       title: "Select Filters",
+                                       subtitle: "Choose a company and contract to view assets")
+                        Spacer()
+                    } else if contractAssets.isEmpty && !vm.isLoading {
+                        Spacer()
+                        AppEmptyState(icon: "mappin.slash",
+                                       title: "No Assets Found",
+                                       subtitle: "No assets have been registered under this contract")
+                        Spacer()
                     } else {
-                        assetListView
+                        HStack {
+                            Text("\(filtered.count) asset\(filtered.count == 1 ? "" : "s")")
+                                .font(.caption)
+                                .foregroundColor(AppTheme.textSecondary)
+                            Spacer()
+                        }
+                        .padding(.horizontal, 20)
+                        .padding(.bottom, 4)
+
+                        if paged.isEmpty {
+                            Spacer()
+                            AppEmptyState(icon: "magnifyingglass",
+                                           title: "No Matches",
+                                           subtitle: "Try a different asset tag or name")
+                            Spacer()
+                        } else {
+                            ScrollView {
+                                LazyVStack(spacing: 14) {
+                                    ForEach(Array(paged.enumerated()), id: \.element.id) { index, asset in
+                                        AssetCard(asset: asset) { boundaryAsset = asset }
+                                            .offset(y: animateCards ? 0 : 20)
+                                            .opacity(animateCards ? 1 : 0)
+                                            .animation(
+                                                .spring(response: 0.45, dampingFraction: 0.8)
+                                                    .delay(Double(index) * 0.05),
+                                                value: animateCards
+                                            )
+                                    }
+                                }
+                                .padding(16)
+                            }
+                        }
+
+                        PaginationView(currentPage: currentPage, totalPages: totalPages) { page in
+                            currentPage = page
+                        }
+                        .background(AppTheme.surface)
                     }
                 }
             }
             .navigationTitle("Assets")
             .navigationBarTitleDisplayMode(.large)
+            .navAppearance()
             .onChange(of: selectedCompanyId) { _ in
-                withAnimation(.easeOut(duration: 0.2)) {
-                    selectedContractId = ""
-                    animateCards = false
-                }
+                selectedContractId = ""
+                searchText = ""
+                currentPage = 1
+                animateCards = false
             }
             .onChange(of: selectedContractId) { _ in
+                searchText = ""
+                currentPage = 1
                 if !selectedContractId.isEmpty {
                     animateCards = false
                     Task {
@@ -1156,6 +1190,7 @@ struct SupervisorAssetListView: View {
                     }
                 }
             }
+            .onChange(of: searchText) { _ in currentPage = 1 }
             .task {
                 await vm.loadCompanies()
                 await vm.loadContracts()
@@ -1173,147 +1208,42 @@ struct SupervisorAssetListView: View {
         }
     }
 
-    // MARK: - Filter Bar
-    private var filterBar: some View {
-        VStack(spacing: 10) {
-            HStack(spacing: 10) {
-                Image(systemName: "building.2.fill")
-                    .font(.subheadline)
-                    .foregroundStyle(.blue)
-                    .frame(width: 28)
-                Menu {
-                    Button("Select company…") { selectedCompanyId = "" }
-                    Divider()
-                    ForEach(vm.companies) { c in
-                        Button {
-                            selectedCompanyId = c.id ?? ""
-                        } label: {
-                            HStack {
-                                Text(c.companyName)
-                                if selectedCompanyId == c.id { Image(systemName: "checkmark") }
-                            }
-                        }
-                    }
+    private func filterMenu(icon: String, placeholder: String, selection: Binding<String>, items: [(String, String)]) -> some View {
+        Menu {
+            Button(placeholder) { selection.wrappedValue = "" }
+            Divider()
+            ForEach(items, id: \.0) { id, name in
+                Button {
+                    selection.wrappedValue = id
                 } label: {
                     HStack {
-                        Text(vm.companies.first(where: { $0.id == selectedCompanyId })?.companyName ?? "Select company…")
-                            .foregroundStyle(selectedCompanyId.isEmpty ? .secondary : .primary)
-                            .lineLimit(1)
-                        Spacer()
-                        Image(systemName: "chevron.up.chevron.down")
-                            .font(.caption).foregroundStyle(.tertiary)
-                    }
-                    .padding(.horizontal, 12).padding(.vertical, 10)
-                    .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 10))
-                }
-            }
-
-            HStack(spacing: 10) {
-                Image(systemName: "doc.text.fill")
-                    .font(.subheadline)
-                    .foregroundStyle(.orange)
-                    .frame(width: 28)
-                Menu {
-                    Button("Select contract…") { selectedContractId = "" }
-                    Divider()
-                    ForEach(filteredContracts) { c in
-                        Button {
-                            selectedContractId = c.id ?? ""
-                        } label: {
-                            HStack {
-                                Text(c.contractName)
-                                if selectedContractId == c.id { Image(systemName: "checkmark") }
-                            }
-                        }
-                    }
-                } label: {
-                    HStack {
-                        Text(filteredContracts.first(where: { $0.id == selectedContractId })?.contractName ?? "Select contract…")
-                            .foregroundStyle(selectedContractId.isEmpty ? .secondary : .primary)
-                            .lineLimit(1)
-                        Spacer()
-                        Image(systemName: "chevron.up.chevron.down")
-                            .font(.caption).foregroundStyle(.tertiary)
-                    }
-                    .padding(.horizontal, 12).padding(.vertical, 10)
-                    .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 10))
-                }
-                .disabled(selectedCompanyId.isEmpty)
-                .opacity(selectedCompanyId.isEmpty ? 0.5 : 1)
-            }
-        }
-    }
-
-    // MARK: - Asset List
-    private var assetListView: some View {
-        ScrollView {
-            LazyVStack(spacing: 14) {
-                HStack(spacing: 6) {
-                    Image(systemName: "cube.fill").font(.caption).foregroundStyle(.secondary)
-                    Text("\(filteredAssets.count) asset\(filteredAssets.count == 1 ? "" : "s")")
-                        .font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
-                    Spacer()
-                    let withBoundary = filteredAssets.filter { ($0.boundaryCoordinates ?? []).count > 0 }.count
-                    if withBoundary > 0 {
-                        HStack(spacing: 4) {
-                            Image(systemName: "shield.checkered").font(.caption2)
-                            Text("\(withBoundary) with boundary").font(.caption)
-                        }.foregroundStyle(.green)
+                        Text(name)
+                        if selection.wrappedValue == id { Image(systemName: "checkmark") }
                     }
                 }
-                .padding(.horizontal, 20).padding(.top, 12)
-
-                ForEach(Array(filteredAssets.enumerated()), id: \.element.id) { index, asset in
-                    AssetCard(asset: asset) { boundaryAsset = asset }
-                        .padding(.horizontal, 16)
-                        .offset(y: animateCards ? 0 : 30)
-                        .opacity(animateCards ? 1 : 0)
-                        .animation(
-                            .spring(response: 0.45, dampingFraction: 0.78).delay(Double(index) * 0.06),
-                            value: animateCards
-                        )
-                }
             }
-            .padding(.bottom, 24)
-        }
-    }
-
-    private var placeholderView: some View {
-        VStack(spacing: 16) {
-            Spacer()
-            ZStack {
-                Circle().fill(.blue.opacity(0.06)).frame(width: 110, height: 110)
-                Image(systemName: "line.3.horizontal.decrease.circle")
-                    .font(.system(size: 36, weight: .light)).foregroundStyle(.blue.opacity(0.45))
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: icon).foregroundColor(AppTheme.primary).frame(width: 24)
+                Text(items.first(where: { $0.0 == selection.wrappedValue })?.1 ?? placeholder)
+                    .foregroundColor(selection.wrappedValue.isEmpty ? AppTheme.textTertiary : AppTheme.textPrimary)
+                    .lineLimit(1)
+                Spacer()
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.caption)
+                    .foregroundColor(AppTheme.textTertiary)
             }
-            Text("Select Filters").font(.title3.weight(.semibold))
-            Text("Choose a company and contract\nto view their assets")
-                .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            Spacer()
-        }
-    }
-
-    private var emptyAssetsView: some View {
-        VStack(spacing: 16) {
-            Spacer()
-            ZStack {
-                Circle().fill(.orange.opacity(0.06)).frame(width: 110, height: 110)
-                Image(systemName: "mappin.slash")
-                    .font(.system(size: 36, weight: .light)).foregroundStyle(.orange.opacity(0.45))
-            }
-            Text("No Assets Found").font(.title3.weight(.semibold))
-            Text("No assets have been registered\nunder this contract yet")
-                .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            Spacer()
+            .padding(14)
+            .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.fieldRadius))
+            .overlay(
+                RoundedRectangle(cornerRadius: AppTheme.fieldRadius)
+                    .stroke(AppTheme.border, lineWidth: 1)
+            )
         }
     }
 }
 
-
-// ═══════════════════════════════════════════════════════════════
 // MARK: - Asset Card
-// ═══════════════════════════════════════════════════════════════
-
 struct AssetCard: View {
     let asset: Asset
     let onBoundary: () -> Void
@@ -1329,21 +1259,21 @@ struct AssetCard: View {
             .frame(height: 130)
             .clipped()
 
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(asset.name).font(.headline)
-                        Text(asset.assetTag).font(.caption.monospaced()).foregroundStyle(.secondary)
+                        Text(asset.name)
+                            .font(.headline)
+                            .foregroundColor(AppTheme.textPrimary)
+                        Text(asset.assetTag)
+                            .font(.caption.monospaced())
+                            .foregroundColor(AppTheme.textSecondary)
                     }
                     Spacer()
-                    Text(asset.status)
-                        .font(.caption2.weight(.bold)).textCase(.uppercase).tracking(0.3)
-                        .padding(.horizontal, 8).padding(.vertical, 4)
-                        .background(
-                            asset.status == "ACTIVE" ? Color.green.opacity(0.1) : Color.gray.opacity(0.1),
-                            in: Capsule()
-                        )
-                        .foregroundStyle(asset.status == "ACTIVE" ? .green : .gray)
+                    ThemedChip(
+                        text: asset.status,
+                        color: asset.status == "ACTIVE" ? AppTheme.success : AppTheme.textSecondary
+                    )
                 }
 
                 HStack(spacing: 8) {
@@ -1351,13 +1281,16 @@ struct AssetCard: View {
                     infoChip(icon: "person.fill", text: asset.technicianName)
                 }
 
-                Divider()
+                Divider().background(AppTheme.divider)
 
                 HStack {
                     HStack(spacing: 6) {
-                        Circle().fill(hasBoundary ? .green : .orange).frame(width: 8, height: 8)
+                        Circle()
+                            .fill(hasBoundary ? AppTheme.success : AppTheme.warning)
+                            .frame(width: 8, height: 8)
                         Text(hasBoundary ? "Boundary set" : "No boundary")
-                            .font(.caption.weight(.medium)).foregroundStyle(hasBoundary ? .green : .orange)
+                            .font(.caption.weight(.medium))
+                            .foregroundColor(hasBoundary ? AppTheme.success : AppTheme.warning)
                     }
                     Spacer()
                     Button {
@@ -1366,21 +1299,20 @@ struct AssetCard: View {
                     } label: {
                         HStack(spacing: 5) {
                             Image(systemName: hasBoundary ? "pencil.and.outline" : "plus.viewfinder")
-                                .font(.caption.weight(.semibold))
-                            Text(hasBoundary ? "Edit Boundary" : "Add Boundary")
-                                .font(.caption.weight(.semibold))
+                            Text(hasBoundary ? "Edit" : "Add Boundary")
                         }
-                        .padding(.horizontal, 14).padding(.vertical, 8)
-                        .background(.blue, in: Capsule()).foregroundStyle(.white)
+                        .font(.caption.weight(.semibold))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 8)
+                        .background(AppTheme.primary, in: Capsule())
                     }
                     .buttonStyle(.plain)
                 }
             }
             .padding(14)
         }
-        .background(Color(.secondarySystemGroupedBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 16))
-        .shadow(color: .black.opacity(0.06), radius: 12, y: 5)
+        .appCard()
     }
 
     private func infoChip(icon: String, text: String) -> some View {
@@ -1388,17 +1320,14 @@ struct AssetCard: View {
             Image(systemName: icon).font(.caption2)
             Text(text).font(.caption).lineLimit(1)
         }
-        .foregroundStyle(.secondary)
-        .padding(.horizontal, 8).padding(.vertical, 4)
-        .background(Color(.tertiarySystemFill), in: Capsule())
+        .foregroundColor(AppTheme.textSecondary)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background(AppTheme.surfaceAlt, in: Capsule())
     }
 }
 
-
-// ═══════════════════════════════════════════════════════════════
 // MARK: - Mini Map Preview
-// ═══════════════════════════════════════════════════════════════
-
 struct MiniMapPreview: View {
     let coordinate: CLLocationCoordinate2D
     let boundaryCoords: [CLLocationCoordinate2D]?
@@ -1412,7 +1341,7 @@ struct MiniMapPreview: View {
                 Image(uiImage: image).resizable().scaledToFill()
                     .transition(.opacity)
             } else {
-                Rectangle().fill(Color(.systemGray5))
+                Rectangle().fill(Color(.systemGray6))
                     .overlay { if isLoading { ProgressView().tint(.secondary) } }
             }
             VStack {
@@ -1468,11 +1397,7 @@ struct MiniMapPreview: View {
     }
 }
 
-
-// ═══════════════════════════════════════════════════════════════
 // MARK: - Boundary Editor (Full-Screen)
-// ═══════════════════════════════════════════════════════════════
-
 enum BoundaryDrawMode: String, CaseIterable, Identifiable {
     case polygon = "Polygon"
     case circle  = "Circle"
@@ -1492,12 +1417,10 @@ struct BoundaryEditorView: View {
     @State private var showClearConfirm = false
     @State private var showControls = true
 
-    /// Tracks whether an existing boundary was detected as a circle
     @State private var existingIsCircle = false
     @State private var existingCircleRadius: Double = 50
 
     @State private var mapRegion: MKCoordinateRegion
-    /// Incremented to tell the map UIView to animate to the new region
     @State private var zoomTrigger: Int = 0
 
     private var assetCoord: CLLocationCoordinate2D {
@@ -1513,14 +1436,12 @@ struct BoundaryEditorView: View {
             span: MKCoordinateSpan(latitudeDelta: 0.004, longitudeDelta: 0.004)
         ))
 
-        // Load existing boundary
         if let coords = asset.boundaryCoordinates, coords.count >= 3 {
             let pts = coords.compactMap { dict -> CLLocationCoordinate2D? in
                 guard let lat = dict["latitude"], let lng = dict["longitude"] else { return nil }
                 return CLLocationCoordinate2D(latitude: lat, longitude: lng)
             }
 
-            // Detect if existing boundary is a circle (36 evenly-spaced points)
             if pts.count >= 20, let detected = Self.detectCircle(points: pts, assetCenter: center) {
                 _existingIsCircle = State(initialValue: true)
                 _existingCircleRadius = State(initialValue: detected)
@@ -1533,7 +1454,6 @@ struct BoundaryEditorView: View {
         }
     }
 
-    /// Circle: always centered on asset
     private var circleCenter: CLLocationCoordinate2D { assetCoord }
 
     private var canSave: Bool {
@@ -1545,7 +1465,6 @@ struct BoundaryEditorView: View {
 
     var body: some View {
         ZStack {
-            // ── Map ──
             BoundaryMapView(
                 region: $mapRegion,
                 zoomTrigger: zoomTrigger,
@@ -1558,13 +1477,11 @@ struct BoundaryEditorView: View {
             )
             .ignoresSafeArea()
 
-            // ── Top bar ──
             VStack(spacing: 0) {
                 topBar
                 Spacer()
             }
 
-            // ── Right-side map buttons ──
             VStack(spacing: 0) {
                 Spacer().frame(height: 120)
                 HStack {
@@ -1578,7 +1495,6 @@ struct BoundaryEditorView: View {
                 Spacer()
             }
 
-            // ── Bottom controls ──
             VStack(spacing: 0) {
                 Spacer()
                 if showControls {
@@ -1600,17 +1516,13 @@ struct BoundaryEditorView: View {
         }
     }
 
-    // ════════════════════════════
     // MARK: Top Bar
-    // ════════════════════════════
-
     private var topBar: some View {
         HStack {
             mapButton(icon: "xmark") { dismiss() }
 
             Spacer()
 
-            // Asset label
             VStack(spacing: 1) {
                 Text(asset.name).font(.subheadline.weight(.semibold))
                 Text(asset.assetTag).font(.caption2).foregroundStyle(.white.opacity(0.7))
@@ -1629,10 +1541,7 @@ struct BoundaryEditorView: View {
         .padding(.top, 56)
     }
 
-    // ════════════════════════════
     // MARK: Zoom Controls
-    // ════════════════════════════
-
     private var zoomControls: some View {
         VStack(spacing: 0) {
             Button {
@@ -1680,7 +1589,6 @@ struct BoundaryEditorView: View {
         }
     }
 
-    /// Reusable dark floating button
     private func mapButton(icon: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: icon)
@@ -1691,17 +1599,12 @@ struct BoundaryEditorView: View {
         }
     }
 
-    // ════════════════════════════
     // MARK: Bottom Panel
-    // ════════════════════════════
-
     private var bottomPanel: some View {
         VStack(spacing: 0) {
-            // Handle
             Capsule().fill(Color(.systemGray3)).frame(width: 36, height: 5)
                 .padding(.top, 10).padding(.bottom, 8)
 
-            // Mode tabs
             HStack(spacing: 8) {
                 ForEach(BoundaryDrawMode.allCases) { mode in
                     Button {
@@ -1732,7 +1635,6 @@ struct BoundaryEditorView: View {
 
             Divider().padding(.vertical, 8)
 
-            // Mode controls
             Group {
                 switch drawMode {
                 case .polygon: polygonControlsView
@@ -1743,7 +1645,6 @@ struct BoundaryEditorView: View {
 
             Divider().padding(.top, 10)
 
-            // Action bar
             actionBar
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
@@ -1756,7 +1657,6 @@ struct BoundaryEditorView: View {
         .padding(.bottom, 4)
     }
 
-    // ── Polygon controls ──
     private var polygonControlsView: some View {
         HStack {
             HStack(spacing: 8) {
@@ -1783,10 +1683,8 @@ struct BoundaryEditorView: View {
         }
     }
 
-    // ── Circle controls: auto-centered on asset, slider for radius ──
     private var circleControlsView: some View {
         VStack(spacing: 12) {
-            // Radius slider
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
                     Text("Radius").font(.caption.weight(.medium)).foregroundStyle(.secondary)
@@ -1805,7 +1703,6 @@ struct BoundaryEditorView: View {
                 .tint(.purple)
             }
 
-            // Quick presets
             HStack(spacing: 8) {
                 ForEach([25, 50, 100, 200, 300], id: \.self) { r in
                     Button {
@@ -1828,7 +1725,6 @@ struct BoundaryEditorView: View {
                 }
             }
 
-            // Status
             HStack(spacing: 6) {
                 Image(systemName: "checkmark.circle.fill")
                     .foregroundStyle(.green)
@@ -1839,7 +1735,6 @@ struct BoundaryEditorView: View {
         }
     }
 
-    // ── Action bar ──
     private var actionBar: some View {
         HStack(spacing: 10) {
             Button {
@@ -1887,9 +1782,8 @@ struct BoundaryEditorView: View {
     }
 
     // MARK: - Actions
-
     private func handleMapTap(_ coordinate: CLLocationCoordinate2D) {
-        guard drawMode == .polygon else { return } // Circle is auto-centered, no tap needed
+        guard drawMode == .polygon else { return }
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
             polygonPoints.append(coordinate)
@@ -1928,14 +1822,11 @@ struct BoundaryEditorView: View {
     }
 
     // MARK: - Circle Helpers
-
-    /// Detect if points form a circle around a center. Returns radius if circle detected.
     static func detectCircle(points: [CLLocationCoordinate2D], assetCenter: CLLocationCoordinate2D) -> Double? {
         guard points.count >= 20 else { return nil }
         let center = CLLocation(latitude: assetCenter.latitude, longitude: assetCenter.longitude)
         let distances = points.map { CLLocation(latitude: $0.latitude, longitude: $0.longitude).distance(from: center) }
         let avgDist = distances.reduce(0, +) / Double(distances.count)
-        // Check if all points are roughly the same distance from center (within 15%)
         let allClose = distances.allSatisfy { abs($0 - avgDist) < avgDist * 0.15 }
         return allClose ? avgDist : nil
     }
@@ -1951,11 +1842,7 @@ struct BoundaryEditorView: View {
     }
 }
 
-
-// ═══════════════════════════════════════════════════════════════
 // MARK: - Boundary Map (UIViewRepresentable)
-// ═══════════════════════════════════════════════════════════════
-
 struct BoundaryMapView: UIViewRepresentable {
     @Binding var region: MKCoordinateRegion
     var zoomTrigger: Int
@@ -1974,7 +1861,7 @@ struct BoundaryMapView: UIViewRepresentable {
         map.mapType = .hybridFlyover
         map.isRotateEnabled = true
         map.isPitchEnabled = true
-        map.showsCompass = false  // We have custom controls
+        map.showsCompass = false
         map.showsScale = true
         map.pointOfInterestFilter = .excludingAll
 
@@ -1987,24 +1874,20 @@ struct BoundaryMapView: UIViewRepresentable {
     }
 
     func updateUIView(_ map: MKMapView, context: Context) {
-        // Zoom: animate to new region when trigger changes
         let coord = context.coordinator
         if coord.lastZoomTrigger != zoomTrigger {
             coord.lastZoomTrigger = zoomTrigger
             map.setRegion(region, animated: true)
         }
 
-        // Clear overlays & annotations
         map.removeOverlays(map.overlays)
         map.removeAnnotations(map.annotations.filter { !($0 is MKUserLocation) })
 
-        // Asset pin
         let assetPin = AssetPinAnnotation()
         assetPin.coordinate = assetCoordinate
         assetPin.title = "Asset Location"
         map.addAnnotation(assetPin)
 
-        // Polygon mode
         if drawMode == .polygon {
             for (i, pt) in polygonPoints.enumerated() {
                 let pin = PolygonPointAnnotation()
@@ -2019,7 +1902,6 @@ struct BoundaryMapView: UIViewRepresentable {
             }
         }
 
-        // Circle mode — uses MKCircle for a smooth circle, NOT polygon points
         if drawMode == .circle, let center = circleCenter, circleRadius > 0 {
             map.addOverlay(MKCircle(center: center, radius: circleRadius), level: .aboveRoads)
         }
@@ -2041,7 +1923,6 @@ struct BoundaryMapView: UIViewRepresentable {
         @objc func handleTap(_ gesture: UITapGestureRecognizer) {
             guard gesture.state == .ended, let map = gesture.view as? MKMapView else { return }
             let point = gesture.location(in: map)
-            // Skip taps on annotation views
             for ann in map.annotations where !(ann is MKUserLocation) {
                 let annPt = map.convert(ann.coordinate, toPointTo: map)
                 let hitBox = CGRect(x: annPt.x - 22, y: annPt.y - 44, width: 44, height: 44)
@@ -2116,19 +1997,12 @@ struct BoundaryMapView: UIViewRepresentable {
     }
 }
 
-
-// ═══════════════════════════════════════════════════════════════
 // MARK: - Custom Annotations
-// ═══════════════════════════════════════════════════════════════
-
 class AssetPinAnnotation: MKPointAnnotation {}
 class PolygonPointAnnotation: MKPointAnnotation { var pointIndex: Int = 0 }
 
 
-// ═══════════════════════════════════════════════════════════════
 // MARK: - Asset List (Company → Contract drill-down)
-// ═══════════════════════════════════════════════════════════════
-
 struct AssetListView: View {
     @ObservedObject var vm: SupervisorViewModel
     let contract: Contract
@@ -2143,7 +2017,7 @@ struct AssetListView: View {
                     HStack {
                         Text(asset.name).font(.headline)
                         Spacer()
-                        StatusBadge(asset.status, color: asset.status == "ACTIVE" ? .green : .gray)
+                        StatusBadge(asset.status, color: asset.status == "ACTIVE" ? AppTheme.success : AppTheme.textSecondary)
                     }
                     Text(asset.assetTag).font(.caption).foregroundStyle(.secondary)
                     HStack(spacing: 4) {
@@ -2155,8 +2029,8 @@ struct AssetListView: View {
             }
         }
         .navigationTitle(contract.contractName)
+        .navAppearance()
         .task { await vm.loadAssets(contractId: contract.id) }
         .refreshable { await vm.loadAssets(contractId: contract.id) }
     }
 }
-

@@ -1,53 +1,681 @@
 //
-//  SupervisorWorkRequestViews.swift.swift
-//  CAFMField
+//import SwiftUI
+//import FirebaseCore
+//import FirebaseFirestore
 //
-//  Created by maheeshi on 18/01/1405 AP.
+//// MARK: - Work Request List (list-only, 5/page, searchable)
+//struct WorkRequestReviewListView: View {
+//    @ObservedObject var vm: SupervisorViewModel
+//    @State private var filterStatus: RequestStatus?
+//    @State private var searchText = ""
+//    @State private var currentPage = 1
+//    private let pageSize = 5
 //
+//    private var filteredRequests: [WorkRequest] {
+//        var r = filterStatus == nil ? vm.workRequests : vm.workRequests.filter { $0.status == filterStatus }
+//        if !searchText.isEmpty {
+//            r = r.filter {
+//                $0.requestNumber.localizedCaseInsensitiveContains(searchText) ||
+//                $0.tenantName.localizedCaseInsensitiveContains(searchText) ||
+//                ($0.assetName ?? "").localizedCaseInsensitiveContains(searchText)
+//            }
+//        }
+//        return r
+//    }
+//
+//    private var paged: [WorkRequest] {
+//        let s = (currentPage - 1) * pageSize
+//        let e = min(s + pageSize, filteredRequests.count)
+//        guard s < filteredRequests.count else { return [] }
+//        return Array(filteredRequests[s..<e])
+//    }
+//
+//    private var totalPages: Int {
+//        max(1, Int(ceil(Double(filteredRequests.count) / Double(pageSize))))
+//    }
+//
+//    var body: some View {
+//        NavigationStack {
+//            ZStack {
+//                AppBackground()
+//                VStack(spacing: 0) {
+//                    VStack(spacing: 12) {
+//                        ThemedSearchBar(text: $searchText, placeholder: "Search by ID, tenant, asset…")
+//
+//                        Picker("Filter", selection: $filterStatus) {
+//                            Text("All").tag(nil as RequestStatus?)
+//                            ForEach(RequestStatus.allCases, id: \.self) { s in
+//                                Text(s.rawValue.capitalized).tag(s as RequestStatus?)
+//                            }
+//                        }
+//                        .pickerStyle(.segmented)
+//                        .colorMultiply(.white)
+//
+//                        HStack {
+//                            Text("\(filteredRequests.count) request\(filteredRequests.count == 1 ? "" : "s")")
+//                                .font(.caption)
+//                                .foregroundColor(AppTheme.textSecondary)
+//                            Spacer()
+//                        }
+//                    }
+//                    .padding(.horizontal, 16)
+//                    .padding(.top, 12)
+//                    .padding(.bottom, 8)
+//
+//                    if paged.isEmpty && !vm.isLoading {
+//                        Spacer()
+//                        DarkEmptyState(
+//                            icon: "doc.text",
+//                            title: "No Work Requests",
+//                            subtitle: "Requests will appear here when tenants submit them"
+//                        )
+//                        Spacer()
+//                    } else {
+//                        ScrollView {
+//                            LazyVStack(spacing: 12) {
+//                                ForEach(paged) { request in
+//                                    NavigationLink {
+//                                        WorkRequestReviewDetailView(vm: vm, request: request)
+//                                    } label: {
+//                                        WorkRequestCard(request: request)
+//                                    }
+//                                    .buttonStyle(.plain)
+//                                }
+//                            }
+//                            .padding(16)
+//                        }
+//                    }
+//
+//                    PaginationView(currentPage: currentPage, totalPages: totalPages) { page in
+//                        currentPage = page
+//                    }
+//                    .background(AppTheme.bgTop)
+//                }
+//            }
+//            .navigationTitle("Work Requests")
+//            .navigationBarTitleDisplayMode(.large)
+//            .preferredColorScheme(.dark)
+//            .toolbarBackground(AppTheme.bgTop, for: .navigationBar)
+//            .toolbarBackground(.visible, for: .navigationBar)
+//            .toolbarColorScheme(.dark, for: .navigationBar)
+//            .refreshable {
+//                await vm.loadWorkRequests()
+//                currentPage = 1
+//            }
+//            .task { await vm.loadWorkRequests() }
+//            .onChange(of: filterStatus) { _ in currentPage = 1 }
+//            .onChange(of: searchText) { _ in currentPage = 1 }
+//        }
+//    }
+//}
+//
+//// MARK: - Work Request Card
+//struct WorkRequestCard: View {
+//    let request: WorkRequest
+//
+//    var body: some View {
+//        VStack(alignment: .leading, spacing: 12) {
+//            HStack {
+//                HStack(spacing: 10) {
+//                    ZStack {
+//                        RoundedRectangle(cornerRadius: 8)
+//                            .fill(AppTheme.accentMuted)
+//                            .frame(width: 38, height: 38)
+//                        Image(systemName: "doc.text.fill")
+//                            .font(.caption.weight(.bold))
+//                            .foregroundColor(AppTheme.accent)
+//                    }
+//                    VStack(alignment: .leading, spacing: 2) {
+//                        Text(request.requestNumber)
+//                            .font(.subheadline.weight(.bold))
+//                            .foregroundColor(.white)
+//                        if let created = request.createdAt?.dateValue() {
+//                            Text(created.formatted(date: .abbreviated, time: .shortened))
+//                                .font(.caption2)
+//                                .foregroundColor(AppTheme.textTertiary)
+//                        }
+//                    }
+//                }
+//                Spacer()
+//                ThemedChip(text: request.status.rawValue.capitalized,
+//                           color: Color.darkRequestStatusColor(request.status))
+//            }
+//
+//            Divider().background(AppTheme.divider)
+//
+//            VStack(spacing: 10) {
+//                infoRow(icon: "person.fill", label: "Tenant", value: request.tenantName)
+//                if let asset = request.assetName {
+//                    infoRow(icon: "wrench.and.screwdriver.fill", label: "Asset", value: asset)
+//                }
+//                HStack(spacing: 8) {
+//                    Image(systemName: "flag.fill")
+//                        .font(.caption2)
+//                        .foregroundColor(AppTheme.textSecondary)
+//                        .frame(width: 18)
+//                    Text("Priority")
+//                        .font(.caption)
+//                        .foregroundColor(AppTheme.textSecondary)
+//                    Spacer()
+//                    ThemedChip(text: request.priority.rawValue,
+//                               color: Color.darkPriorityColor(request.priority))
+//                }
+//            }
+//        }
+//        .padding(16)
+//        .glassCard()
+//    }
+//
+//    private func infoRow(icon: String, label: String, value: String) -> some View {
+//        HStack(spacing: 8) {
+//            Image(systemName: icon)
+//                .font(.caption2)
+//                .foregroundColor(AppTheme.textSecondary)
+//                .frame(width: 18)
+//            Text(label)
+//                .font(.caption)
+//                .foregroundColor(AppTheme.textSecondary)
+//            Spacer()
+//            Text(value)
+//                .font(.caption.weight(.medium))
+//                .foregroundColor(.white)
+//                .lineLimit(1)
+//        }
+//    }
+//}
+//
+//// MARK: - Review Detail
+//struct WorkRequestReviewDetailView: View {
+//    @ObservedObject var vm: SupervisorViewModel
+//    let request: WorkRequest
+//    @State private var comment = ""
+//    @State private var showCreateOrder = false
+//    @Environment(\.dismiss) private var dismiss
+//
+//    var body: some View {
+//        ZStack {
+//            AppBackground()
+//            ScrollView {
+//                VStack(spacing: 20) {
+//                    heroSection
+//                    requestInfoCard
+//                    descriptionCard
+//                    if !request.imageUrls.isEmpty { imagesCard }
+//                    if let c = request.reviewComment, !c.isEmpty { reviewCommentCard(c) }
+//                    if request.status == .PENDING { pendingActionSection }
+//                    else if request.status == .APPROVED { createOrderButton }
+//                }
+//                .padding(16)
+//            }
+//        }
+//        .navigationTitle("Request Details")
+//        .navigationBarTitleDisplayMode(.inline)
+//        .preferredColorScheme(.dark)
+//        .toolbarBackground(AppTheme.bgTop, for: .navigationBar)
+//        .toolbarBackground(.visible, for: .navigationBar)
+//        .toolbarColorScheme(.dark, for: .navigationBar)
+//        .sheet(isPresented: $showCreateOrder) {
+//            CreateWorkOrderView(vm: vm, request: request)
+//        }
+//        .loadingOverlay(vm.isLoading)
+//    }
+//
+//    private var heroSection: some View {
+//        VStack(spacing: 14) {
+//            ZStack {
+//                Circle().fill(AppTheme.accentMuted).frame(width: 84, height: 84)
+//                Image(systemName: "doc.text.fill")
+//                    .font(.system(size: 36))
+//                    .foregroundColor(AppTheme.accent)
+//            }
+//            Text(request.requestNumber)
+//                .font(.title2.bold())
+//                .foregroundColor(.white)
+//            HStack(spacing: 8) {
+//                ThemedChip(text: request.status.rawValue.capitalized,
+//                           color: Color.darkRequestStatusColor(request.status))
+//                ThemedChip(text: request.priority.rawValue,
+//                           color: Color.darkPriorityColor(request.priority))
+//            }
+//        }
+//        .frame(maxWidth: .infinity)
+//        .padding(.vertical, 24)
+//        .glassCard()
+//    }
+//
+//    private var requestInfoCard: some View {
+//        VStack(alignment: .leading, spacing: 14) {
+//            ThemedSectionHeader(title: "Request Information", icon: "info.circle.fill")
+//            VStack(spacing: 0) {
+//                detailRow(icon: "person.fill", label: "Tenant", value: request.tenantName)
+//                if let a = request.assetName { detailDivider(); detailRow(icon: "wrench.and.screwdriver.fill", label: "Asset", value: a) }
+//                if let t = request.assetTag { detailDivider(); detailRow(icon: "tag.fill", label: "Tag", value: t) }
+//                if let d = request.createdAt?.dateValue() {
+//                    detailDivider()
+//                    detailRow(icon: "calendar", label: "Submitted",
+//                              value: d.formatted(date: .abbreviated, time: .shortened))
+//                }
+//            }
+//        }
+//        .padding(16)
+//        .glassCard()
+//    }
+//
+//    private var descriptionCard: some View {
+//        VStack(alignment: .leading, spacing: 12) {
+//            ThemedSectionHeader(title: "Description", icon: "text.alignleft")
+//            Text(request.description)
+//                .font(.body)
+//                .foregroundColor(.white)
+//                .frame(maxWidth: .infinity, alignment: .leading)
+//        }
+//        .padding(16)
+//        .glassCard()
+//    }
+//
+//    private var imagesCard: some View {
+//        VStack(alignment: .leading, spacing: 12) {
+//            ThemedSectionHeader(title: "Attached Photos (\(request.imageUrls.count))", icon: "photo.fill")
+//            ScrollView(.horizontal, showsIndicators: false) {
+//                HStack(spacing: 10) {
+//                    ForEach(request.imageUrls, id: \.self) { url in
+//                        RemoteImage(url: url)
+//                            .frame(width: 160, height: 160)
+//                            .clipShape(RoundedRectangle(cornerRadius: 12))
+//                    }
+//                }
+//            }
+//        }
+//        .padding(16)
+//        .glassCard()
+//    }
+//
+//    private func reviewCommentCard(_ text: String) -> some View {
+//        VStack(alignment: .leading, spacing: 12) {
+//            ThemedSectionHeader(title: "Review Comment", icon: "text.bubble.fill")
+//            Text(text)
+//                .font(.body)
+//                .foregroundColor(.white)
+//                .frame(maxWidth: .infinity, alignment: .leading)
+//        }
+//        .padding(16)
+//        .glassCard()
+//    }
+//
+//    private var pendingActionSection: some View {
+//        VStack(alignment: .leading, spacing: 14) {
+//            ThemedSectionHeader(title: "Review Action", icon: "checkmark.seal.fill")
+//
+//            TextField("", text: $comment,
+//                      prompt: Text("Add a comment (optional)…").foregroundColor(AppTheme.textTertiary),
+//                      axis: .vertical)
+//                .foregroundColor(.white)
+//                .lineLimit(3...6)
+//                .padding(14)
+//                .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.fieldRadius))
+//
+//            HStack(spacing: 12) {
+//                Button {
+//                    Task {
+//                        await vm.reviewRequest(request, approved: false, comment: comment)
+//                        dismiss()
+//                    }
+//                } label: {
+//                    HStack(spacing: 6) {
+//                        Image(systemName: "xmark.circle.fill")
+//                        Text("Reject").fontWeight(.semibold)
+//                    }
+//                    .foregroundColor(AppTheme.danger)
+//                    .frame(maxWidth: .infinity)
+//                    .frame(height: 48)
+//                    .background(AppTheme.danger.opacity(0.15),
+//                                in: RoundedRectangle(cornerRadius: AppTheme.fieldRadius))
+//                    .overlay(RoundedRectangle(cornerRadius: AppTheme.fieldRadius)
+//                        .stroke(AppTheme.danger.opacity(0.5), lineWidth: 1))
+//                }
+//                .buttonStyle(.plain)
+//
+//                ThemedPrimaryButton(title: "Approve", icon: "checkmark.circle.fill") {
+//                    Task {
+//                        await vm.reviewRequest(request, approved: true, comment: comment)
+//                        showCreateOrder = true
+//                    }
+//                }
+//            }
+//        }
+//        .padding(16)
+//        .glassCard()
+//    }
+//
+//    private var createOrderButton: some View {
+//        ThemedPrimaryButton(title: "Create Work Order", icon: "plus.rectangle.fill") {
+//            showCreateOrder = true
+//        }
+//    }
+//
+//    private func detailRow(icon: String, label: String, value: String) -> some View {
+//        HStack(spacing: 12) {
+//            Image(systemName: icon)
+//                .font(.caption)
+//                .foregroundColor(AppTheme.accent)
+//                .frame(width: 22)
+//            Text(label)
+//                .font(.caption)
+//                .foregroundColor(AppTheme.textSecondary)
+//            Spacer()
+//            Text(value)
+//                .font(.subheadline.weight(.medium))
+//                .foregroundColor(.white)
+//                .lineLimit(1)
+//        }
+//        .padding(.vertical, 10)
+//    }
+//
+//    private func detailDivider() -> some View {
+//        Divider().background(AppTheme.divider).padding(.leading, 34)
+//    }
+//}
+//
+//// MARK: - Create Work Order (search tech + checklist)
+//struct CreateWorkOrderView: View {
+//    @ObservedObject var vm: SupervisorViewModel
+//    let request: WorkRequest
+//    @Environment(\.dismiss) private var dismiss
+//
+//    @State private var selectedTechId: String?
+//    @State private var selectedChecklistId: String?
+//    @State private var techSearch = ""
+//    @State private var clSearch = ""
+//
+//    private var filteredTechs: [AppUser] {
+//        if techSearch.isEmpty { return vm.technicians }
+//        return vm.technicians.filter {
+//            $0.fullName.localizedCaseInsensitiveContains(techSearch) ||
+//            ($0.specialization ?? "").localizedCaseInsensitiveContains(techSearch)
+//        }
+//    }
+//
+//    private var filteredCLs: [Checklist] {
+//        if clSearch.isEmpty { return vm.checklists }
+//        return vm.checklists.filter { $0.name.localizedCaseInsensitiveContains(clSearch) }
+//    }
+//
+//    var body: some View {
+//        NavigationStack {
+//            ZStack {
+//                AppBackground()
+//                ScrollView {
+//                    VStack(spacing: 20) {
+//                        requestHeader
+//                        techSection
+//                        checklistSection
+//                    }
+//                    .padding(16)
+//                }
+//            }
+//            .navigationTitle("Create Work Order")
+//            .navigationBarTitleDisplayMode(.inline)
+//            .preferredColorScheme(.dark)
+//            .toolbarBackground(AppTheme.bgTop, for: .navigationBar)
+//            .toolbarBackground(.visible, for: .navigationBar)
+//            .toolbarColorScheme(.dark, for: .navigationBar)
+//            .toolbar {
+//                ToolbarItem(placement: .cancellationAction) {
+//                    Button("Cancel") { dismiss() }.foregroundColor(AppTheme.textSecondary)
+//                }
+//                ToolbarItem(placement: .confirmationAction) {
+//                    Button("Create") { createOrder() }
+//                        .foregroundColor(AppTheme.accent)
+//                        .fontWeight(.semibold)
+//                        .disabled(selectedTechId == nil || selectedChecklistId == nil)
+//                }
+//            }
+//            .task {
+//                await vm.loadTechnicians()
+//                await vm.loadChecklists()
+//            }
+//        }
+//    }
+//
+//    private var requestHeader: some View {
+//        VStack(alignment: .leading, spacing: 12) {
+//            HStack(spacing: 12) {
+//                ZStack {
+//                    Circle().fill(AppTheme.accentMuted).frame(width: 44, height: 44)
+//                    Image(systemName: "doc.text.fill").foregroundColor(AppTheme.accent)
+//                }
+//                VStack(alignment: .leading, spacing: 2) {
+//                    Text(request.requestNumber)
+//                        .font(.subheadline.weight(.bold))
+//                        .foregroundColor(.white)
+//                    Text(request.priority.rawValue)
+//                        .font(.caption)
+//                        .foregroundColor(Color.darkPriorityColor(request.priority))
+//                }
+//                Spacer()
+//            }
+//            if let name = request.assetName {
+//                Divider().background(AppTheme.divider)
+//                HStack {
+//                    Image(systemName: "wrench.and.screwdriver.fill")
+//                        .font(.caption)
+//                        .foregroundColor(AppTheme.textSecondary)
+//                    Text(name)
+//                        .font(.caption)
+//                        .foregroundColor(AppTheme.textSecondary)
+//                    Spacer()
+//                }
+//            }
+//        }
+//        .padding(16)
+//        .glassCard()
+//    }
+//
+//    private var techSection: some View {
+//        VStack(alignment: .leading, spacing: 12) {
+//            HStack {
+//                ThemedSectionHeader(title: "Assign Technician", icon: "person.fill")
+//                if let t = vm.technicians.first(where: { $0.id == selectedTechId }) {
+//                    Text(t.fullName)
+//                        .font(.caption.weight(.medium))
+//                        .foregroundColor(AppTheme.accent)
+//                }
+//            }
+//            ThemedSearchBar(text: $techSearch, placeholder: "Search technician by name…")
+//
+//            if filteredTechs.isEmpty {
+//                Text(techSearch.isEmpty ? "No technicians available" : "No matching technicians")
+//                    .font(.caption)
+//                    .foregroundColor(AppTheme.textSecondary)
+//                    .frame(maxWidth: .infinity)
+//                    .padding(.vertical, 24)
+//                    .glassCard()
+//            } else {
+//                VStack(spacing: 8) {
+//                    ForEach(filteredTechs.prefix(8)) { tech in
+//                        techRow(tech)
+//                    }
+//                    if filteredTechs.count > 8 {
+//                        Text("Showing 8 of \(filteredTechs.count). Refine your search.")
+//                            .font(.caption2)
+//                            .foregroundColor(AppTheme.textTertiary)
+//                    }
+//                }
+//            }
+//        }
+//    }
+//
+//    private func techRow(_ tech: AppUser) -> some View {
+//        Button {
+//            if tech.isAvailable {
+//                selectedTechId = tech.id
+//                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+//            }
+//        } label: {
+//            HStack(spacing: 12) {
+//                ZStack {
+//                    Circle()
+//                        .fill(tech.isAvailable ? AppTheme.accentMuted : Color.orange.opacity(0.18))
+//                        .frame(width: 40, height: 40)
+//                    Text(String(tech.firstName.prefix(1) + tech.lastName.prefix(1)))
+//                        .font(.caption.weight(.bold))
+//                        .foregroundColor(tech.isAvailable ? AppTheme.accent : .orange)
+//                }
+//                VStack(alignment: .leading, spacing: 2) {
+//                    Text(tech.fullName)
+//                        .font(.subheadline.weight(.medium))
+//                        .foregroundColor(.white)
+//                    Text(tech.specialization ?? "General")
+//                        .font(.caption)
+//                        .foregroundColor(AppTheme.textSecondary)
+//                }
+//                Spacer()
+//                if !tech.isAvailable {
+//                    ThemedChip(text: "Busy", color: .orange)
+//                }
+//                if selectedTechId == tech.id {
+//                    Image(systemName: "checkmark.circle.fill")
+//                        .foregroundColor(AppTheme.accent)
+//                }
+//            }
+//            .padding(12)
+//            .background(
+//                selectedTechId == tech.id ? AppTheme.accentMuted : AppTheme.surface,
+//                in: RoundedRectangle(cornerRadius: AppTheme.chipRadius)
+//            )
+//            .overlay(
+//                RoundedRectangle(cornerRadius: AppTheme.chipRadius)
+//                    .stroke(selectedTechId == tech.id ? AppTheme.accent : AppTheme.divider, lineWidth: 1)
+//            )
+//        }
+//        .buttonStyle(.plain)
+//        .disabled(!tech.isAvailable)
+//        .opacity(tech.isAvailable ? 1 : 0.55)
+//    }
+//
+//    private var checklistSection: some View {
+//        VStack(alignment: .leading, spacing: 12) {
+//            HStack {
+//                ThemedSectionHeader(title: "Assign Checklist", icon: "checklist")
+//                if let c = vm.checklists.first(where: { $0.id == selectedChecklistId }) {
+//                    Text(c.name)
+//                        .font(.caption.weight(.medium))
+//                        .foregroundColor(AppTheme.accent)
+//                        .lineLimit(1)
+//                }
+//            }
+//            ThemedSearchBar(text: $clSearch, placeholder: "Search checklist by name…")
+//
+//            if filteredCLs.isEmpty {
+//                Text(clSearch.isEmpty ? "No checklists available" : "No matching checklists")
+//                    .font(.caption)
+//                    .foregroundColor(AppTheme.textSecondary)
+//                    .frame(maxWidth: .infinity)
+//                    .padding(.vertical, 24)
+//                    .glassCard()
+//            } else {
+//                VStack(spacing: 8) {
+//                    ForEach(filteredCLs.prefix(8)) { cl in
+//                        clRow(cl)
+//                    }
+//                    if filteredCLs.count > 8 {
+//                        Text("Showing 8 of \(filteredCLs.count). Refine your search.")
+//                            .font(.caption2)
+//                            .foregroundColor(AppTheme.textTertiary)
+//                    }
+//                }
+//            }
+//        }
+//    }
+//
+//    private func clRow(_ cl: Checklist) -> some View {
+//        Button {
+//            selectedChecklistId = cl.id
+//            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+//        } label: {
+//            HStack(spacing: 12) {
+//                ZStack {
+//                    RoundedRectangle(cornerRadius: 10)
+//                        .fill(AppTheme.accentMuted)
+//                        .frame(width: 40, height: 40)
+//                    Image(systemName: "checklist")
+//                        .foregroundColor(AppTheme.accent)
+//                }
+//                VStack(alignment: .leading, spacing: 2) {
+//                    Text(cl.name)
+//                        .font(.subheadline.weight(.medium))
+//                        .foregroundColor(.white)
+//                    Text("\(cl.tasks.count) task\(cl.tasks.count == 1 ? "" : "s")")
+//                        .font(.caption)
+//                        .foregroundColor(AppTheme.textSecondary)
+//                }
+//                Spacer()
+//                if selectedChecklistId == cl.id {
+//                    Image(systemName: "checkmark.circle.fill").foregroundColor(AppTheme.accent)
+//                }
+//            }
+//            .padding(12)
+//            .background(
+//                selectedChecklistId == cl.id ? AppTheme.accentMuted : AppTheme.surface,
+//                in: RoundedRectangle(cornerRadius: AppTheme.chipRadius)
+//            )
+//            .overlay(
+//                RoundedRectangle(cornerRadius: AppTheme.chipRadius)
+//                    .stroke(selectedChecklistId == cl.id ? AppTheme.accent : AppTheme.divider, lineWidth: 1)
+//            )
+//        }
+//        .buttonStyle(.plain)
+//    }
+//
+//    private func createOrder() {
+//        guard let techId = selectedTechId,
+//              let clId = selectedChecklistId,
+//              let tech = vm.technicians.first(where: { $0.id == techId }),
+//              let cl = vm.checklists.first(where: { $0.id == clId }) else { return }
+//        Task {
+//            await vm.createWorkOrder(
+//                request: request,
+//                technicianId: techId,
+//                technicianName: tech.fullName,
+//                checklistId: clId,
+//                checklistName: cl.name,
+//                checklist: cl
+//            )
+//            dismiss()
+//        }
+//    }
+//}
 
-//
-//  SupervisorWorkRequestViews.swift
-//  CAFMField
-//
-//  Location: Views/Supervisor/SupervisorWorkRequestViews.swift
-//
-//  ⚠️  IMPORTANT: DELETE your old file that contains
-//      WorkRequestReviewListView, WorkRequestReviewDetailView,
-//      and CreateWorkOrderView. This file replaces ALL of them.
-//      Having both files causes "Invalid redeclaration" errors.
-//
-//  FIXED: Added import FirebaseCore for dateValue()
-//
 
 import SwiftUI
 import FirebaseCore
 import FirebaseFirestore
 
-// MARK: - Work Request Management View (Paginated)
-
+// MARK: - Work Request List
 struct WorkRequestReviewListView: View {
     @ObservedObject var vm: SupervisorViewModel
     @State private var filterStatus: RequestStatus?
+    @State private var searchText = ""
     @State private var currentPage = 1
-    @State private var viewMode: WRViewMode = .list
-    private let pageSize = 10
-
-    enum WRViewMode: String, CaseIterable {
-        case list = "List"
-        case table = "Table"
-    }
+    private let pageSize = 5
 
     private var filteredRequests: [WorkRequest] {
-        filterStatus == nil
-            ? vm.workRequests
-            : vm.workRequests.filter { $0.status == filterStatus }
+        var r = filterStatus == nil ? vm.workRequests : vm.workRequests.filter { $0.status == filterStatus }
+        if !searchText.isEmpty {
+            r = r.filter {
+                $0.requestNumber.localizedCaseInsensitiveContains(searchText) ||
+                $0.tenantName.localizedCaseInsensitiveContains(searchText) ||
+                ($0.assetName ?? "").localizedCaseInsensitiveContains(searchText)
+            }
+        }
+        return r
     }
 
-    private var pagedRequests: [WorkRequest] {
-        let start = (currentPage - 1) * pageSize
-        let end = min(start + pageSize, filteredRequests.count)
-        guard start < filteredRequests.count else { return [] }
-        return Array(filteredRequests[start..<end])
+    private var paged: [WorkRequest] {
+        let s = (currentPage - 1) * pageSize
+        let e = min(s + pageSize, filteredRequests.count)
+        guard s < filteredRequests.count else { return [] }
+        return Array(filteredRequests[s..<e])
     }
 
     private var totalPages: Int {
@@ -56,234 +684,153 @@ struct WorkRequestReviewListView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                // Filter + view mode
-                VStack(spacing: 8) {
-                    Picker("Filter", selection: $filterStatus) {
-                        Text("All").tag(nil as RequestStatus?)
-                        ForEach(RequestStatus.allCases, id: \.self) { s in
-                            Text(s.rawValue.capitalized).tag(s as RequestStatus?)
-                        }
-                    }
-                    .pickerStyle(.segmented)
+            ZStack {
+                AppBackground()
+                VStack(spacing: 0) {
+                    VStack(spacing: 12) {
+                        ThemedSearchBar(text: $searchText, placeholder: "Search by ID, tenant, asset…")
 
-                    HStack {
-                        Text("\(filteredRequests.count) request\(filteredRequests.count == 1 ? "" : "s")")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        Spacer()
-                        Picker("View", selection: $viewMode) {
-                            Image(systemName: "list.bullet").tag(WRViewMode.list)
-                            Image(systemName: "tablecells").tag(WRViewMode.table)
+                        Picker("Filter", selection: $filterStatus) {
+                            Text("All").tag(nil as RequestStatus?)
+                            ForEach(RequestStatus.allCases, id: \.self) { s in
+                                Text(s.rawValue.capitalized).tag(s as RequestStatus?)
+                            }
                         }
                         .pickerStyle(.segmented)
-                        .frame(width: 100)
-                    }
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 10)
-                .background(Color(.systemGroupedBackground))
 
-                if pagedRequests.isEmpty && !vm.isLoading {
-                    VStack(spacing: 16) {
-                        Spacer()
-                        Image(systemName: "doc.text")
-                            .font(.system(size: 48))
-                            .foregroundStyle(.tertiary)
-                        Text("No Work Requests")
-                            .font(.title3.weight(.semibold))
-                        Text("Requests from tenants will appear here")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                        Spacer()
+                        HStack {
+                            Text("\(filteredRequests.count) request\(filteredRequests.count == 1 ? "" : "s")")
+                                .font(.caption)
+                                .foregroundColor(AppTheme.textSecondary)
+                            Spacer()
+                        }
                     }
-                } else if viewMode == .table {
-                    wrTableView
-                } else {
-                    wrListView
-                }
+                    .padding(.horizontal, 16)
+                    .padding(.top, 12)
+                    .padding(.bottom, 8)
 
-                // Pagination
-                PaginationView(currentPage: currentPage, totalPages: totalPages) { page in
-                    currentPage = page
+                    if paged.isEmpty && !vm.isLoading {
+                        Spacer()
+                        AppEmptyState(
+                            icon: "doc.text",
+                            title: "No Work Requests",
+                            subtitle: "Requests will appear here when tenants submit them"
+                        )
+                        Spacer()
+                    } else {
+                        ScrollView {
+                            LazyVStack(spacing: 12) {
+                                ForEach(paged) { request in
+                                    NavigationLink {
+                                        WorkRequestReviewDetailView(vm: vm, request: request)
+                                    } label: {
+                                        WorkRequestCard(request: request)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                            .padding(16)
+                        }
+                    }
+
+                    PaginationView(currentPage: currentPage, totalPages: totalPages) { page in
+                        currentPage = page
+                    }
+                    .background(AppTheme.surface)
                 }
             }
             .navigationTitle("Work Requests")
+            .navigationBarTitleDisplayMode(.large)
+            .navAppearance()
             .refreshable {
                 await vm.loadWorkRequests()
                 currentPage = 1
             }
             .task { await vm.loadWorkRequests() }
             .onChange(of: filterStatus) { _ in currentPage = 1 }
-            .loadingOverlay(vm.isLoading)
+            .onChange(of: searchText) { _ in currentPage = 1 }
         }
-    }
-
-    // MARK: - Table View
-
-    private var wrTableView: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 0) {
-                Text("ID")
-                    .frame(width: 80, alignment: .leading)
-                Text("Tenant")
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Text("Urgency")
-                    .frame(width: 80, alignment: .center)
-                Text("Status")
-                    .frame(width: 80, alignment: .center)
-                Image(systemName: "chevron.right")
-                    .opacity(0)
-                    .frame(width: 20)
-            }
-            .font(.caption2.weight(.bold))
-            .foregroundStyle(.secondary)
-            .textCase(.uppercase)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            .background(Color(.tertiarySystemFill))
-
-            ScrollView {
-                LazyVStack(spacing: 0) {
-                    ForEach(Array(pagedRequests.enumerated()), id: \.element.id) { index, request in
-                        NavigationLink {
-                            WorkRequestReviewDetailView(vm: vm, request: request)
-                        } label: {
-                            HStack(spacing: 0) {
-                                VStack(alignment: .leading, spacing: 1) {
-                                    Text(request.requestNumber)
-                                        .font(.caption.weight(.medium))
-                                        .foregroundStyle(.primary)
-                                    if let created = request.createdAt?.dateValue() {
-                                        Text(created.formatted(date: .abbreviated, time: .shortened))
-                                            .font(.caption2)
-                                            .foregroundStyle(.tertiary)
-                                    }
-                                }
-                                .frame(width: 80, alignment: .leading)
-
-                                VStack(alignment: .leading, spacing: 1) {
-                                    Text(request.tenantName)
-                                        .font(.caption.weight(.medium))
-                                        .foregroundStyle(.primary)
-                                        .lineLimit(1)
-                                    if let assetName = request.assetName {
-                                        Text(assetName)
-                                            .font(.caption2)
-                                            .foregroundStyle(.secondary)
-                                            .lineLimit(1)
-                                    }
-                                }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-
-                                wrPriorityDot(request.priority)
-                                    .frame(width: 80)
-
-                                wrStatusDot(request.status)
-                                    .frame(width: 80)
-
-                                Image(systemName: "chevron.right")
-                                    .font(.caption2.weight(.semibold))
-                                    .foregroundStyle(.tertiary)
-                                    .frame(width: 20)
-                            }
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 12)
-                        }
-
-                        if index < pagedRequests.count - 1 {
-                            Divider().padding(.leading, 14)
-                        }
-                    }
-                }
-                .background(Color(.secondarySystemGroupedBackground))
-            }
-        }
-    }
-
-    // MARK: - List View
-
-    private var wrListView: some View {
-        ScrollView {
-            LazyVStack(spacing: 8) {
-                ForEach(pagedRequests) { request in
-                    NavigationLink {
-                        WorkRequestReviewDetailView(vm: vm, request: request)
-                    } label: {
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack {
-                                Text(request.requestNumber)
-                                    .font(.subheadline.weight(.semibold))
-                                Spacer()
-                                PriorityBadge(priority: request.priority)
-                            }
-
-                            HStack(spacing: 16) {
-                                Label(request.tenantName, systemImage: "person.fill")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(1)
-                                if let created = request.createdAt?.dateValue() {
-                                    Label(
-                                        created.formatted(date: .abbreviated, time: .shortened),
-                                        systemImage: "clock"
-                                    )
-                                    .font(.caption)
-                                    .foregroundStyle(.tertiary)
-                                }
-                            }
-
-                            Text(request.description)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(2)
-
-                            HStack {
-                                if let name = request.assetName {
-                                    Label(name, systemImage: "wrench.fill")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
-                                Spacer()
-                                StatusBadge.forRequestStatus(request.status)
-                            }
-                        }
-                        .padding(14)
-                        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-        }
-    }
-
-    // MARK: - Helpers
-
-    private func wrPriorityDot(_ priority: RequestPriority) -> some View {
-        HStack(spacing: 4) {
-            Circle()
-                .fill(Color.priorityColor(priority))
-                .frame(width: 8, height: 8)
-            Text(priority.rawValue)
-                .font(.caption2.weight(.medium))
-                .foregroundStyle(Color.priorityColor(priority))
-        }
-    }
-
-    private func wrStatusDot(_ status: RequestStatus) -> some View {
-        Text(status.rawValue.prefix(3).uppercased())
-            .font(.caption2.weight(.bold))
-            .padding(.horizontal, 6)
-            .padding(.vertical, 3)
-            .background(Color.requestStatusColor(status).opacity(0.12), in: Capsule())
-            .foregroundStyle(Color.requestStatusColor(status))
     }
 }
 
-// MARK: - Work Request Review Detail
+// MARK: - Work Request Card
+struct WorkRequestCard: View {
+    let request: WorkRequest
 
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                HStack(spacing: 10) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 8)
+                            .fill(Color.reqStatusSoft(request.status))
+                            .frame(width: 38, height: 38)
+                        Image(systemName: "doc.text.fill")
+                            .font(.caption.weight(.bold))
+                            .foregroundColor(Color.reqStatusColor(request.status))
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(request.requestNumber)
+                            .font(.subheadline.weight(.bold))
+                            .foregroundColor(AppTheme.textPrimary)
+                        if let created = request.createdAt?.dateValue() {
+                            Text(created.formatted(date: .abbreviated, time: .shortened))
+                                .font(.caption2)
+                                .foregroundColor(AppTheme.textTertiary)
+                        }
+                    }
+                }
+                Spacer()
+                ThemedChip(text: request.status.rawValue.capitalized,
+                           color: Color.reqStatusColor(request.status),
+                           soft: Color.reqStatusSoft(request.status))
+            }
+
+            Divider().background(AppTheme.divider)
+
+            VStack(spacing: 10) {
+                infoRow(icon: "person.fill", label: "Tenant", value: request.tenantName)
+                if let asset = request.assetName {
+                    infoRow(icon: "wrench.and.screwdriver.fill", label: "Asset", value: asset)
+                }
+                HStack(spacing: 8) {
+                    Image(systemName: "flag.fill")
+                        .font(.caption2)
+                        .foregroundColor(AppTheme.textSecondary)
+                        .frame(width: 18)
+                    Text("Priority")
+                        .font(.caption)
+                        .foregroundColor(AppTheme.textSecondary)
+                    Spacer()
+                    ThemedChip(text: request.priority.rawValue,
+                               color: Color.priColor(request.priority),
+                               soft: Color.priSoft(request.priority))
+                }
+            }
+        }
+        .padding(16)
+        .appCard()
+    }
+
+    private func infoRow(icon: String, label: String, value: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: icon)
+                .font(.caption2)
+                .foregroundColor(AppTheme.textSecondary)
+                .frame(width: 18)
+            Text(label)
+                .font(.caption)
+                .foregroundColor(AppTheme.textSecondary)
+            Spacer()
+            Text(value)
+                .font(.caption.weight(.medium))
+                .foregroundColor(AppTheme.textPrimary)
+                .lineLimit(1)
+        }
+    }
+}
+
+// MARK: - Review Detail
 struct WorkRequestReviewDetailView: View {
     @ObservedObject var vm: SupervisorViewModel
     let request: WorkRequest
@@ -292,185 +839,193 @@ struct WorkRequestReviewDetailView: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                // Header card
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack {
-                        Text(request.requestNumber)
-                            .font(.title2.bold())
-                        Spacer()
-                        PriorityBadge(priority: request.priority)
-                    }
-
-                    StatusBadge.forRequestStatus(request.status)
-
-                    Divider()
-
-                    wrDetailRow(icon: "person.fill", label: "Tenant", value: request.tenantName)
-
-                    if let asset = request.assetName {
-                        wrDetailRow(icon: "wrench.fill", label: "Asset", value: asset)
-                    }
-                    if let tag = request.assetTag {
-                        wrDetailRow(icon: "tag.fill", label: "Asset Tag", value: tag)
-                    }
-
-                    if let created = request.createdAt?.dateValue() {
-                        wrDetailRow(
-                            icon: "calendar",
-                            label: "Submitted",
-                            value: created.formatted(date: .long, time: .shortened)
-                        )
-                    }
-
-                    Divider()
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Description")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                        Text(request.description)
-                            .font(.body)
-                    }
+        ZStack {
+            AppBackground()
+            ScrollView {
+                VStack(spacing: 20) {
+                    heroSection
+                    requestInfoCard
+                    descriptionCard
+                    if !request.imageUrls.isEmpty { imagesCard }
+                    if let c = request.reviewComment, !c.isEmpty { reviewCommentCard(c) }
+                    if request.status == .PENDING { pendingActionSection }
+                    else if request.status == .APPROVED { createOrderButton }
                 }
                 .padding(16)
-                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
-
-                // Images
-                if !request.imageUrls.isEmpty {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Attached Photos")
-                            .font(.subheadline.weight(.semibold))
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 10) {
-                                ForEach(request.imageUrls, id: \.self) { url in
-                                    RemoteImage(url: url)
-                                        .frame(width: 160, height: 160)
-                                        .clipShape(RoundedRectangle(cornerRadius: 12))
-                                }
-                            }
-                        }
-                    }
-                    .padding(.horizontal, 16)
-                }
-
-                // Review comment (if already reviewed)
-                if let reviewComment = request.reviewComment, !reviewComment.isEmpty {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Review Comment")
-                            .font(.subheadline.weight(.semibold))
-                        Text(reviewComment)
-                            .font(.body)
-                            .padding(12)
-                            .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 10))
-                    }
-                    .padding(.horizontal, 16)
-                }
-
-                // Actions for PENDING
-                if request.status == .PENDING {
-                    VStack(spacing: 12) {
-                        Text("Review Action")
-                            .font(.subheadline.weight(.semibold))
-                            .frame(maxWidth: .infinity, alignment: .leading)
-
-                        TextField("Add a comment…", text: $comment, axis: .vertical)
-                            .lineLimit(3...6)
-                            .padding(12)
-                            .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 10))
-
-                        HStack(spacing: 12) {
-                            Button {
-                                Task {
-                                    await vm.reviewRequest(request, approved: false, comment: comment)
-                                    dismiss()
-                                }
-                            } label: {
-                                HStack(spacing: 6) {
-                                    Image(systemName: "xmark.circle.fill")
-                                    Text("Reject")
-                                }
-                                .font(.subheadline.weight(.semibold))
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 14)
-                                .background(Color.red, in: RoundedRectangle(cornerRadius: 12))
-                                .foregroundStyle(.white)
-                            }
-                            .buttonStyle(.plain)
-
-                            Button {
-                                Task {
-                                    await vm.reviewRequest(request, approved: true, comment: comment)
-                                    showCreateOrder = true
-                                }
-                            } label: {
-                                HStack(spacing: 6) {
-                                    Image(systemName: "checkmark.circle.fill")
-                                    Text("Approve")
-                                }
-                                .font(.subheadline.weight(.semibold))
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 14)
-                                .background(Color.green, in: RoundedRectangle(cornerRadius: 12))
-                                .foregroundStyle(.white)
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                    .padding(.horizontal, 16)
-                }
-
-                // Create work order (for APPROVED)
-                if request.status == .APPROVED {
-                    Button {
-                        showCreateOrder = true
-                    } label: {
-                        HStack(spacing: 8) {
-                            Image(systemName: "plus.rectangle.fill")
-                            Text("Create Work Order")
-                                .font(.headline)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 16)
-                        .background(Color.blue, in: RoundedRectangle(cornerRadius: 14))
-                        .foregroundStyle(.white)
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.horizontal, 16)
-                }
             }
-            .padding(.vertical, 16)
         }
-        .background(Color(.systemGroupedBackground))
-        .navigationTitle("Review Request")
+        .navigationTitle("Request Details")
         .navigationBarTitleDisplayMode(.inline)
+        .navAppearance()
         .sheet(isPresented: $showCreateOrder) {
             CreateWorkOrderView(vm: vm, request: request)
         }
         .loadingOverlay(vm.isLoading)
     }
 
-    private func wrDetailRow(icon: String, label: String, value: String) -> some View {
-        HStack(spacing: 8) {
+    private var heroSection: some View {
+        VStack(spacing: 14) {
+            ZStack {
+                Circle().fill(AppTheme.primarySoft).frame(width: 84, height: 84)
+                Image(systemName: "doc.text.fill")
+                    .font(.system(size: 36))
+                    .foregroundColor(AppTheme.primary)
+            }
+            Text(request.requestNumber)
+                .font(.title2.bold())
+                .foregroundColor(AppTheme.textPrimary)
+            HStack(spacing: 8) {
+                ThemedChip(text: request.status.rawValue.capitalized,
+                           color: Color.reqStatusColor(request.status),
+                           soft: Color.reqStatusSoft(request.status))
+                ThemedChip(text: request.priority.rawValue,
+                           color: Color.priColor(request.priority),
+                           soft: Color.priSoft(request.priority))
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 24)
+        .appCard()
+    }
+
+    private var requestInfoCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            ThemedSectionHeader(title: "Request Information", icon: "info.circle.fill")
+            VStack(spacing: 0) {
+                detailRow(icon: "person.fill", label: "Tenant", value: request.tenantName)
+                if let a = request.assetName { detailDivider(); detailRow(icon: "wrench.and.screwdriver.fill", label: "Asset", value: a) }
+                if let t = request.assetTag { detailDivider(); detailRow(icon: "tag.fill", label: "Tag", value: t) }
+                if let d = request.createdAt?.dateValue() {
+                    detailDivider()
+                    detailRow(icon: "calendar", label: "Submitted",
+                              value: d.formatted(date: .abbreviated, time: .shortened))
+                }
+            }
+        }
+        .padding(16)
+        .appCard()
+    }
+
+    private var descriptionCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ThemedSectionHeader(title: "Description", icon: "text.alignleft")
+            Text(request.description)
+                .font(.body)
+                .foregroundColor(AppTheme.textPrimary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(16)
+        .appCard()
+    }
+
+    private var imagesCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ThemedSectionHeader(title: "Attached Photos (\(request.imageUrls.count))", icon: "photo.fill")
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    ForEach(request.imageUrls, id: \.self) { url in
+                        RemoteImage(url: url)
+                            .frame(width: 160, height: 160)
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                    }
+                }
+            }
+        }
+        .padding(16)
+        .appCard()
+    }
+
+    private func reviewCommentCard(_ text: String) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ThemedSectionHeader(title: "Review Comment", icon: "text.bubble.fill")
+            Text(text)
+                .font(.body)
+                .foregroundColor(AppTheme.textPrimary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(16)
+        .appCard()
+    }
+
+    private var pendingActionSection: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            ThemedSectionHeader(title: "Review Action", icon: "checkmark.seal.fill")
+
+            TextField("", text: $comment,
+                      prompt: Text("Add a comment (optional)…").foregroundColor(AppTheme.textTertiary),
+                      axis: .vertical)
+                .foregroundColor(AppTheme.textPrimary)
+                .lineLimit(3...6)
+                .padding(14)
+                .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.fieldRadius))
+                .overlay(
+                    RoundedRectangle(cornerRadius: AppTheme.fieldRadius)
+                        .stroke(AppTheme.border, lineWidth: 1)
+                )
+
+            HStack(spacing: 12) {
+                Button {
+                    Task {
+                        await vm.reviewRequest(request, approved: false, comment: comment)
+                        dismiss()
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "xmark.circle.fill")
+                        Text("Reject").fontWeight(.semibold)
+                    }
+                    .foregroundColor(AppTheme.danger)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 48)
+                    .background(AppTheme.dangerSoft,
+                                in: RoundedRectangle(cornerRadius: AppTheme.fieldRadius))
+                    .overlay(RoundedRectangle(cornerRadius: AppTheme.fieldRadius)
+                        .stroke(AppTheme.danger.opacity(0.3), lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+
+                ThemedPrimaryButton(title: "Approve", icon: "checkmark.circle.fill") {
+                    Task {
+                        await vm.reviewRequest(request, approved: true, comment: comment)
+                        showCreateOrder = true
+                    }
+                }
+            }
+        }
+        .padding(16)
+        .appCard()
+    }
+
+    private var createOrderButton: some View {
+        ThemedPrimaryButton(title: "Create Work Order", icon: "plus.rectangle.fill") {
+            showCreateOrder = true
+        }
+    }
+
+    private func detailRow(icon: String, label: String, value: String) -> some View {
+        HStack(spacing: 12) {
             Image(systemName: icon)
                 .font(.caption)
-                .foregroundStyle(.secondary)
-                .frame(width: 20)
+                .foregroundColor(AppTheme.primary)
+                .frame(width: 22)
             Text(label)
-                .font(.caption.weight(.medium))
-                .foregroundStyle(.secondary)
-                .frame(width: 80, alignment: .leading)
-            Text(value)
-                .font(.subheadline)
-                .lineLimit(1)
+                .font(.caption)
+                .foregroundColor(AppTheme.textSecondary)
             Spacer()
+            Text(value)
+                .font(.subheadline.weight(.medium))
+                .foregroundColor(AppTheme.textPrimary)
+                .lineLimit(1)
         }
+        .padding(.vertical, 10)
+    }
+
+    private func detailDivider() -> some View {
+        Divider().background(AppTheme.divider).padding(.leading, 34)
     }
 }
 
 // MARK: - Create Work Order
-
 struct CreateWorkOrderView: View {
     @ObservedObject var vm: SupervisorViewModel
     let request: WorkRequest
@@ -478,105 +1033,261 @@ struct CreateWorkOrderView: View {
 
     @State private var selectedTechId: String?
     @State private var selectedChecklistId: String?
+    @State private var techSearch = ""
+    @State private var clSearch = ""
+
+    private var filteredTechs: [AppUser] {
+        if techSearch.isEmpty { return vm.technicians }
+        return vm.technicians.filter {
+            $0.fullName.localizedCaseInsensitiveContains(techSearch) ||
+            ($0.specialization ?? "").localizedCaseInsensitiveContains(techSearch)
+        }
+    }
+
+    private var filteredCLs: [Checklist] {
+        if clSearch.isEmpty { return vm.checklists }
+        return vm.checklists.filter { $0.name.localizedCaseInsensitiveContains(clSearch) }
+    }
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section("Request Info") {
-                    LabeledContent("Request", value: request.requestNumber)
-                    LabeledContent("Priority", value: request.priority.rawValue)
-                    if let name = request.assetName {
-                        LabeledContent("Asset", value: name)
+            ZStack {
+                AppBackground()
+                ScrollView {
+                    VStack(spacing: 20) {
+                        requestHeader
+                        techSection
+                        checklistSection
                     }
-                }
-
-                Section("Assign Technician") {
-                    if vm.technicians.isEmpty {
-                        Text("No technicians available")
-                            .foregroundStyle(.secondary)
-                    }
-                    ForEach(vm.technicians) { tech in
-                        Button {
-                            selectedTechId = tech.id
-                        } label: {
-                            HStack {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(tech.fullName).foregroundStyle(.primary)
-                                    Text(tech.specialization ?? "General")
-                                        .font(.caption).foregroundStyle(.secondary)
-                                }
-                                Spacer()
-                                if !tech.isAvailable {
-                                    Text("Busy")
-                                        .font(.caption)
-                                        .foregroundStyle(.orange)
-                                }
-                                if selectedTechId == tech.id {
-                                    Image(systemName: "checkmark.circle.fill")
-                                        .foregroundStyle(.blue)
-                                }
-                            }
-                        }
-                        .disabled(!tech.isAvailable)
-                    }
-                }
-
-                Section("Assign Checklist") {
-                    if vm.checklists.isEmpty {
-                        Text("No checklists available. Create one first.")
-                            .foregroundStyle(.secondary)
-                    }
-                    ForEach(vm.checklists) { cl in
-                        Button {
-                            selectedChecklistId = cl.id
-                        } label: {
-                            HStack {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(cl.name).foregroundStyle(.primary)
-                                    Text("\(cl.tasks.count) tasks")
-                                        .font(.caption).foregroundStyle(.secondary)
-                                }
-                                Spacer()
-                                if selectedChecklistId == cl.id {
-                                    Image(systemName: "checkmark.circle.fill")
-                                        .foregroundStyle(.blue)
-                                }
-                            }
-                        }
-                    }
+                    .padding(16)
                 }
             }
             .navigationTitle("Create Work Order")
             .navigationBarTitleDisplayMode(.inline)
+            .navAppearance()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button("Cancel") { dismiss() }.foregroundColor(AppTheme.textSecondary)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Create") {
-                        guard let techId = selectedTechId,
-                              let clId = selectedChecklistId,
-                              let tech = vm.technicians.first(where: { $0.id == techId }),
-                              let cl = vm.checklists.first(where: { $0.id == clId }) else { return }
-                        Task {
-                            await vm.createWorkOrder(
-                                request: request,
-                                technicianId: techId,
-                                technicianName: tech.fullName,
-                                checklistId: clId,
-                                checklistName: cl.name,
-                                checklist: cl
-                            )
-                            dismiss()
-                        }
-                    }
-                    .disabled(selectedTechId == nil || selectedChecklistId == nil)
+                    Button("Create") { createOrder() }
+                        .foregroundColor(AppTheme.primary)
+                        .fontWeight(.semibold)
+                        .disabled(selectedTechId == nil || selectedChecklistId == nil)
                 }
             }
             .task {
                 await vm.loadTechnicians()
                 await vm.loadChecklists()
             }
+        }
+    }
+
+    private var requestHeader: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 12) {
+                ZStack {
+                    Circle().fill(AppTheme.primarySoft).frame(width: 44, height: 44)
+                    Image(systemName: "doc.text.fill").foregroundColor(AppTheme.primary)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(request.requestNumber)
+                        .font(.subheadline.weight(.bold))
+                        .foregroundColor(AppTheme.textPrimary)
+                    Text(request.priority.rawValue)
+                        .font(.caption)
+                        .foregroundColor(Color.priColor(request.priority))
+                }
+                Spacer()
+            }
+            if let name = request.assetName {
+                Divider().background(AppTheme.divider)
+                HStack {
+                    Image(systemName: "wrench.and.screwdriver.fill")
+                        .font(.caption)
+                        .foregroundColor(AppTheme.textSecondary)
+                    Text(name)
+                        .font(.caption)
+                        .foregroundColor(AppTheme.textSecondary)
+                    Spacer()
+                }
+            }
+        }
+        .padding(16)
+        .appCard()
+    }
+
+    private var techSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                ThemedSectionHeader(title: "Assign Technician", icon: "person.fill")
+                if let t = vm.technicians.first(where: { $0.id == selectedTechId }) {
+                    Text(t.fullName)
+                        .font(.caption.weight(.medium))
+                        .foregroundColor(AppTheme.primary)
+                }
+            }
+            ThemedSearchBar(text: $techSearch, placeholder: "Search technician by name…")
+
+            if filteredTechs.isEmpty {
+                Text(techSearch.isEmpty ? "No technicians available" : "No matching technicians")
+                    .font(.caption)
+                    .foregroundColor(AppTheme.textSecondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 24)
+                    .appCard()
+            } else {
+                VStack(spacing: 8) {
+                    ForEach(filteredTechs.prefix(8)) { tech in
+                        techRow(tech)
+                    }
+                    if filteredTechs.count > 8 {
+                        Text("Showing 8 of \(filteredTechs.count). Refine your search.")
+                            .font(.caption2)
+                            .foregroundColor(AppTheme.textTertiary)
+                    }
+                }
+            }
+        }
+    }
+
+    private func techRow(_ tech: AppUser) -> some View {
+        Button {
+            if tech.isAvailable {
+                selectedTechId = tech.id
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            }
+        } label: {
+            HStack(spacing: 12) {
+                ZStack {
+                    Circle()
+                        .fill(tech.isAvailable ? AppTheme.primarySoft : AppTheme.warningSoft)
+                        .frame(width: 40, height: 40)
+                    Text(String(tech.firstName.prefix(1) + tech.lastName.prefix(1)))
+                        .font(.caption.weight(.bold))
+                        .foregroundColor(tech.isAvailable ? AppTheme.primary : AppTheme.warning)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(tech.fullName)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundColor(AppTheme.textPrimary)
+                    Text(tech.specialization ?? "General")
+                        .font(.caption)
+                        .foregroundColor(AppTheme.textSecondary)
+                }
+                Spacer()
+                if !tech.isAvailable {
+                    ThemedChip(text: "Busy", color: AppTheme.warning, soft: AppTheme.warningSoft)
+                }
+                if selectedTechId == tech.id {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundColor(AppTheme.primary)
+                }
+            }
+            .padding(12)
+            .background(
+                selectedTechId == tech.id ? AppTheme.primarySoft : AppTheme.surface,
+                in: RoundedRectangle(cornerRadius: AppTheme.chipRadius)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: AppTheme.chipRadius)
+                    .stroke(selectedTechId == tech.id ? AppTheme.primary.opacity(0.4) : AppTheme.border, lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
+        .disabled(!tech.isAvailable)
+        .opacity(tech.isAvailable ? 1 : 0.55)
+    }
+
+    private var checklistSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                ThemedSectionHeader(title: "Assign Checklist", icon: "checklist")
+                if let c = vm.checklists.first(where: { $0.id == selectedChecklistId }) {
+                    Text(c.name)
+                        .font(.caption.weight(.medium))
+                        .foregroundColor(AppTheme.primary)
+                        .lineLimit(1)
+                }
+            }
+            ThemedSearchBar(text: $clSearch, placeholder: "Search checklist by name…")
+
+            if filteredCLs.isEmpty {
+                Text(clSearch.isEmpty ? "No checklists available" : "No matching checklists")
+                    .font(.caption)
+                    .foregroundColor(AppTheme.textSecondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 24)
+                    .appCard()
+            } else {
+                VStack(spacing: 8) {
+                    ForEach(filteredCLs.prefix(8)) { cl in
+                        clRow(cl)
+                    }
+                    if filteredCLs.count > 8 {
+                        Text("Showing 8 of \(filteredCLs.count). Refine your search.")
+                            .font(.caption2)
+                            .foregroundColor(AppTheme.textTertiary)
+                    }
+                }
+            }
+        }
+    }
+
+    private func clRow(_ cl: Checklist) -> some View {
+        Button {
+            selectedChecklistId = cl.id
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        } label: {
+            HStack(spacing: 12) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 10)
+                        .fill(AppTheme.primarySoft)
+                        .frame(width: 40, height: 40)
+                    Image(systemName: "checklist")
+                        .foregroundColor(AppTheme.primary)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(cl.name)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundColor(AppTheme.textPrimary)
+                    Text("\(cl.tasks.count) task\(cl.tasks.count == 1 ? "" : "s")")
+                        .font(.caption)
+                        .foregroundColor(AppTheme.textSecondary)
+                }
+                Spacer()
+                if selectedChecklistId == cl.id {
+                    Image(systemName: "checkmark.circle.fill").foregroundColor(AppTheme.primary)
+                }
+            }
+            .padding(12)
+            .background(
+                selectedChecklistId == cl.id ? AppTheme.primarySoft : AppTheme.surface,
+                in: RoundedRectangle(cornerRadius: AppTheme.chipRadius)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: AppTheme.chipRadius)
+                    .stroke(selectedChecklistId == cl.id ? AppTheme.primary.opacity(0.4) : AppTheme.border, lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func createOrder() {
+        guard let techId = selectedTechId,
+              let clId = selectedChecklistId,
+              let tech = vm.technicians.first(where: { $0.id == techId }),
+              let cl = vm.checklists.first(where: { $0.id == clId }) else { return }
+        Task {
+            await vm.createWorkOrder(
+                request: request,
+                technicianId: techId,
+                technicianName: tech.fullName,
+                checklistId: clId,
+                checklistName: cl.name,
+                checklist: cl
+            )
+            dismiss()
         }
     }
 }
