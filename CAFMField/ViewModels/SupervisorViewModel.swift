@@ -3,6 +3,7 @@
 import Foundation
 import FirebaseAuth
 import Combine
+import FirebaseFirestore
 
 @MainActor
 class SupervisorViewModel: ObservableObject {
@@ -289,6 +290,25 @@ class SupervisorViewModel: ObservableObject {
             setSuccess("Work order \(orderNum) created")
         } catch { setError(error) }
         isLoading = false
+    }
+    
+    // MARK: - Refresh Single Work Request
+    func refreshWorkRequest(_ request: WorkRequest) async {
+        guard let requestId = request.id else { return }
+        
+        let db = Firestore.firestore()
+        do {
+            let document = try await db.collection("workRequests").document(requestId).getDocument()
+            if let refreshedRequest = try? document.data(as: WorkRequest.self) {
+                // Update the request in your local array
+                if let index = workRequests.firstIndex(where: { $0.id == requestId }) {
+                    workRequests[index] = refreshedRequest
+                }
+                print("✅ Refreshed work request: \(refreshedRequest.requestNumber), status: \(refreshedRequest.status)")
+            }
+        } catch {
+            print("❌ Error refreshing work request: \(error.localizedDescription)")
+        }
     }
 
     // MARK: - Spare Parts

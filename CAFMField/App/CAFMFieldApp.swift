@@ -1,20 +1,4 @@
-////
-////  CAFMFieldApp.swift
-////  CAFMField
-////
-////  Created by COBSC242-045 on 2026-04-02.
-////
-//
-//import SwiftUI
-//
-//@main
-//struct CAFMFieldApp: App {
-//    var body: some Scene {
-//        WindowGroup {
-//            ContentView()
-//        }
-//    }
-//}
+
 import SwiftUI
 import Firebase
 import FirebaseMessaging

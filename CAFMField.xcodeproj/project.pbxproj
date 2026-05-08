@@ -14,14 +14,43 @@
 		9833290A2F7E0C1000693580 /* FirebaseStorage in Frameworks */ = {isa = PBXBuildFile; productRef = 983329092F7E0C1000693580 /* FirebaseStorage */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		F7C294D12FACF2C70002878D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 983328BB2F7E08BE00693580 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 983328C22F7E08BE00693580;
+			remoteInfo = CAFMField;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		983328C32F7E08BE00693580 /* CAFMField.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CAFMField.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F7C294CD2FACF2C70002878D /* CAFMFieldTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CAFMFieldTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		F7BF08B32F8C841600CA6F50 /* Exceptions for "CAFMField" folder in "CAFMField" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 983328C22F7E08BE00693580 /* CAFMField */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		983328C52F7E08BE00693580 /* CAFMField */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				F7BF08B32F8C841600CA6F50 /* Exceptions for "CAFMField" folder in "CAFMField" target */,
+			);
 			path = CAFMField;
+			sourceTree = "<group>";
+		};
+		F7C294CE2FACF2C70002878D /* CAFMFieldTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = CAFMFieldTests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -39,6 +68,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		F7C294CA2FACF2C70002878D /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -46,6 +82,7 @@
 			isa = PBXGroup;
 			children = (
 				983328C52F7E08BE00693580 /* CAFMField */,
+				F7C294CE2FACF2C70002878D /* CAFMFieldTests */,
 				983329002F7E0BD500693580 /* Frameworks */,
 				983328C42F7E08BE00693580 /* Products */,
 			);
@@ -55,6 +92,7 @@
 			isa = PBXGroup;
 			children = (
 				983328C32F7E08BE00693580 /* CAFMField.app */,
+				F7C294CD2FACF2C70002878D /* CAFMFieldTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -96,6 +134,29 @@
 			productReference = 983328C32F7E08BE00693580 /* CAFMField.app */;
 			productType = "com.apple.product-type.application";
 		};
+		F7C294CC2FACF2C70002878D /* CAFMFieldTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F7C294D32FACF2C70002878D /* Build configuration list for PBXNativeTarget "CAFMFieldTests" */;
+			buildPhases = (
+				F7C294C92FACF2C70002878D /* Sources */,
+				F7C294CA2FACF2C70002878D /* Frameworks */,
+				F7C294CB2FACF2C70002878D /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				F7C294D22FACF2C70002878D /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				F7C294CE2FACF2C70002878D /* CAFMFieldTests */,
+			);
+			name = CAFMFieldTests;
+			packageProductDependencies = (
+			);
+			productName = CAFMFieldTests;
+			productReference = F7C294CD2FACF2C70002878D /* CAFMFieldTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -103,11 +164,15 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
-				LastSwiftUpdateCheck = 2620;
+				LastSwiftUpdateCheck = 2630;
 				LastUpgradeCheck = 2620;
 				TargetAttributes = {
 					983328C22F7E08BE00693580 = {
 						CreatedOnToolsVersion = 26.2;
+					};
+					F7C294CC2FACF2C70002878D = {
+						CreatedOnToolsVersion = 26.3;
+						TestTargetID = 983328C22F7E08BE00693580;
 					};
 				};
 			};
@@ -129,12 +194,20 @@
 			projectRoot = "";
 			targets = (
 				983328C22F7E08BE00693580 /* CAFMField */,
+				F7C294CC2FACF2C70002878D /* CAFMFieldTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		983328C12F7E08BE00693580 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F7C294CB2FACF2C70002878D /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -151,7 +224,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		F7C294C92FACF2C70002878D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		F7C294D22FACF2C70002878D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 983328C22F7E08BE00693580 /* CAFMField */;
+			targetProxy = F7C294D12FACF2C70002878D /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		983328CC2F7E08C000693580 /* Debug */ = {
@@ -282,6 +370,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = CAFMField/Info.plist;
 				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "Location is needed for geofence monitoring";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Location is needed to set asset positions and verify work area";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "CAFM Field needs access to save QR codes to your Photos.\nCAFM Field needs access to save QR codes to your Photos.\nCAFM Field needs access to save QR codes to your Photos.\n";
@@ -317,6 +406,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = CAFMField/Info.plist;
 				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "Location is needed for geofence monitoring";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Location is needed to set asset positions and verify work area";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "CAFM Field needs access to save QR codes to your Photos.\nCAFM Field needs access to save QR codes to your Photos.\nCAFM Field needs access to save QR codes to your Photos.\n";
@@ -343,6 +433,46 @@
 			};
 			name = Release;
 		};
+		F7C294D42FACF2C70002878D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = mahi.CAFMFieldTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CAFMField.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/CAFMField";
+			};
+			name = Debug;
+		};
+		F7C294D52FACF2C70002878D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = mahi.CAFMFieldTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CAFMField.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/CAFMField";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -360,6 +490,15 @@
 			buildConfigurations = (
 				983328CF2F7E08C000693580 /* Debug */,
 				983328D02F7E08C000693580 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F7C294D32FACF2C70002878D /* Build configuration list for PBXNativeTarget "CAFMFieldTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F7C294D42FACF2C70002878D /* Debug */,
+				F7C294D52FACF2C70002878D /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
