@@ -26,12 +26,7 @@ class FirestoreService {
         }
     }
     
-    // ═══════════════════════════════════════════════════════════════
-    // FIX #1: Use raw dictionary instead of setData(from:)
-    // The Codable encoder was silently failing because of
-    // @DocumentID and @ServerTimestamp property wrappers.
-    // Raw dictionary ALWAYS works.
-    // ═══════════════════════════════════════════════════════════════
+ 
     func createUserDocument(_ user: AppUser, uid: String) async throws {
         var data: [String: Any] = [
             "email": user.email,

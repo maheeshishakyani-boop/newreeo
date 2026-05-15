@@ -1,11 +1,3 @@
-////
-////  SubmitWorkRequestView.swift
-////  CAFMField
-////
-////  Created by maheeshi on 2026-05-08.
-////
-//
-//// Views/Tenant/SubmitWorkRequestView.swift
 //
 //import SwiftUI
 //
@@ -19,6 +11,7 @@
 //    @State private var images: [UIImage] = []
 //    @State private var showImagePicker = false
 //    @FocusState private var descriptionFocused: Bool
+//    @State private var uploadError: String?
 //
 //    var body: some View {
 //        NavigationStack {
@@ -28,10 +21,32 @@
 //                    VStack(spacing: 16) {
 //                        if let asset {
 //                            assetCard(asset)
+//                        } else {
+//                            // Show warning when no asset is selected
+//                            VStack(alignment: .leading, spacing: 12) {
+//                                ThemedSectionHeader(title: "No Asset Selected", icon: "exclamationmark.triangle.fill")
+//                                Text("You are submitting a general request without a specific asset.")
+//                                    .font(.subheadline)
+//                                    .foregroundColor(AppTheme.textSecondary)
+//                                Text("The facility team will still process your request.")
+//                                    .font(.caption)
+//                                    .foregroundColor(AppTheme.textTertiary)
+//                            }
+//                            .padding(16)
+//                            .appCard()
 //                        }
+//                        
 //                        priorityCard
 //                        descriptionCard
 //                        photosCard
+//                        
+//                        if let error = uploadError {
+//                            Text(error)
+//                                .font(.caption)
+//                                .foregroundColor(AppTheme.danger)
+//                                .padding(.horizontal, 16)
+//                        }
+//                        
 //                        submitButton
 //                    }
 //                    .padding(16)
@@ -50,7 +65,10 @@
 //            }
 //            .sheet(isPresented: $showImagePicker) {
 //                ImagePicker(image: .constant(nil)) { img in
-//                    if images.count < 2 { images.append(img) }
+//                    if images.count < 2 {
+//                        images.append(img)
+//                        uploadError = nil
+//                    }
 //                }
 //            }
 //            .loadingOverlay(vm.isLoading)
@@ -67,23 +85,23 @@
 //        }
 //    }
 //
-//    // MARK: - Asset Card
+//    // MARK: - Asset Card (unchanged)
 //    private func assetCard(_ asset: Asset) -> some View {
 //        VStack(alignment: .leading, spacing: 14) {
 //            ThemedSectionHeader(title: "Asset", icon: "wrench.and.screwdriver.fill")
 //            VStack(spacing: 0) {
-//                infoRow(icon: "tag.fill",     label: "Name",     value: asset.name)
+//                infoRow(icon: "tag.fill", label: "Name", value: asset.name)
 //                rowDivider()
-//                infoRow(icon: "barcode",      label: "Tag",      value: asset.assetTag)
+//                infoRow(icon: "barcode", label: "Tag", value: asset.assetTag)
 //                rowDivider()
-//                infoRow(icon: "folder.fill",  label: "Category", value: asset.assetType)
+//                infoRow(icon: "folder.fill", label: "Category", value: asset.assetType)
 //            }
 //        }
 //        .padding(16)
 //        .appCard()
 //    }
 //
-//    // MARK: - Priority Card
+//    // MARK: - Priority Card (unchanged)
 //    private var priorityCard: some View {
 //        VStack(alignment: .leading, spacing: 12) {
 //            ThemedSectionHeader(title: "Priority", icon: "flag.fill")
@@ -97,7 +115,6 @@
 //            .accessibilityLabel("Priority level")
 //            .accessibilityHint("Select the urgency of this issue")
 //
-//            // Contextual description
 //            HStack(spacing: 8) {
 //                Image(systemName: priority.icon)
 //                    .foregroundColor(Color.priColor(priority))
@@ -114,7 +131,7 @@
 //        .appCard()
 //    }
 //
-//    // MARK: - Description Card
+//    // MARK: - Description Card (unchanged)
 //    private var descriptionCard: some View {
 //        VStack(alignment: .leading, spacing: 12) {
 //            ThemedSectionHeader(title: "Describe the Issue", icon: "text.alignleft")
@@ -142,11 +159,8 @@
 //            )
 //            .focused($descriptionFocused)
 //            .accessibilityLabel("Issue description")
-//            .accessibilityHint(
-//                "Describe the maintenance problem in detail. Required before submitting."
-//            )
+//            .accessibilityHint("Describe the maintenance problem in detail")
 //
-//            // Character guidance
 //            if description.isEmpty {
 //                Label("Required field", systemImage: "info.circle")
 //                    .font(.caption2)
@@ -157,7 +171,7 @@
 //        .appCard()
 //    }
 //
-//    // MARK: - Photos Card
+//    // MARK: - Photos Card (unchanged)
 //    private var photosCard: some View {
 //        VStack(alignment: .leading, spacing: 12) {
 //            HStack {
@@ -199,7 +213,6 @@
 //                        }
 //                    }
 //
-//                    // Add photo button
 //                    if images.count < 2 {
 //                        Button { showImagePicker = true } label: {
 //                            VStack(spacing: 8) {
@@ -251,16 +264,7 @@
 //        ) {
 //            descriptionFocused = false
 //            Task {
-//                await vm.submitWorkRequest(
-//                    asset: asset,
-//                    description: description,
-//                    priority: priority,
-//                    images: images
-//                )
-//                UIAccessibility.post(
-//                    notification: .announcement,
-//                    argument: "Maintenance request submitted"
-//                )
+//                await submitRequest()
 //            }
 //        }
 //        .accessibilityHint(
@@ -268,6 +272,32 @@
 //                ? "Please describe the issue first"
 //                : "Submits this maintenance request to the facility team"
 //        )
+//    }
+//    
+//    // MARK: - Submit Logic with Error Handling
+//    private func submitRequest() async {
+//        // Show loading state
+//        uploadError = nil
+//        
+//        // Validate description
+//        let trimmedDescription = description.trimmingCharacters(in: .whitespacesAndNewlines)
+//        guard !trimmedDescription.isEmpty else {
+//            uploadError = "Please describe the issue before submitting."
+//            return
+//        }
+//        
+//        // Submit with timeout
+//        await vm.submitWorkRequest(
+//            asset: asset,
+//            description: trimmedDescription,
+//            priority: priority,
+//            images: images
+//        )
+//        
+//        // Check if submission succeeded
+//        if vm.showError {
+//            uploadError = vm.errorMessage
+//        }
 //    }
 //
 //    // MARK: - Helpers
@@ -305,12 +335,12 @@
 //    }
 //}
 
+// SubmitWorkRequestView.swift
+// CAFMField
 //
-//  SubmitWorkRequestView.swift
-//  CAFMField
-//
-//  Created by maheeshi on 2026-05-08.
-//
+// Work request submission form.
+// Shows an orange "Offline Mode" banner when the device has no connectivity.
+// The Submit button label changes to reflect the offline save behaviour.
 
 import SwiftUI
 
@@ -319,12 +349,13 @@ struct SubmitWorkRequestView: View {
     let asset: Asset?
 
     @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var network = NetworkMonitor.shared
+
     @State private var description = ""
     @State private var priority: RequestPriority = .NORMAL
     @State private var images: [UIImage] = []
     @State private var showImagePicker = false
     @FocusState private var descriptionFocused: Bool
-    @State private var uploadError: String?
 
     var body: some View {
         NavigationStack {
@@ -332,34 +363,22 @@ struct SubmitWorkRequestView: View {
                 AppBackground()
                 ScrollView {
                     VStack(spacing: 16) {
+
+                        // ── Offline warning banner ───────────────────
+                        if !network.effectivelyConnected {
+                            offlineBanner
+                        }
+
+                        // ── Asset card ───────────────────────────────
                         if let asset {
                             assetCard(asset)
                         } else {
-                            // Show warning when no asset is selected
-                            VStack(alignment: .leading, spacing: 12) {
-                                ThemedSectionHeader(title: "No Asset Selected", icon: "exclamationmark.triangle.fill")
-                                Text("You are submitting a general request without a specific asset.")
-                                    .font(.subheadline)
-                                    .foregroundColor(AppTheme.textSecondary)
-                                Text("The facility team will still process your request.")
-                                    .font(.caption)
-                                    .foregroundColor(AppTheme.textTertiary)
-                            }
-                            .padding(16)
-                            .appCard()
+                            noAssetCard
                         }
-                        
+
                         priorityCard
                         descriptionCard
                         photosCard
-                        
-                        if let error = uploadError {
-                            Text(error)
-                                .font(.caption)
-                                .foregroundColor(AppTheme.danger)
-                                .padding(.horizontal, 16)
-                        }
-                        
                         submitButton
                     }
                     .padding(16)
@@ -373,39 +392,59 @@ struct SubmitWorkRequestView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                         .foregroundColor(AppTheme.textSecondary)
-                        .accessibilityHint("Cancels and closes without submitting")
                 }
             }
             .sheet(isPresented: $showImagePicker) {
                 ImagePicker(image: .constant(nil)) { img in
-                    if images.count < 2 {
-                        images.append(img)
-                        uploadError = nil
-                    }
+                    if images.count < 2 { images.append(img) }
                 }
             }
             .loadingOverlay(vm.isLoading)
-            .alert("Success", isPresented: $vm.showSuccess) {
-                Button("Done") { dismiss() }
+            .alert("Saved", isPresented: $vm.showSuccess) {
+                Button("OK") { dismiss() }
             } message: {
-                Text(vm.successMessage ?? "Request submitted successfully.")
+                Text(vm.successMessage ?? "")
             }
             .alert("Error", isPresented: $vm.showError) {
                 Button("OK") {}
             } message: {
-                Text(vm.errorMessage ?? "An unknown error occurred.")
+                Text(vm.errorMessage ?? "An error occurred.")
             }
         }
     }
 
-    // MARK: - Asset Card (unchanged)
+    // MARK: - Offline Banner
+
+    private var offlineBanner: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "wifi.slash")
+                .font(.title3)
+                .foregroundColor(.white)
+            VStack(alignment: .leading, spacing: 3) {
+                Text("You are offline")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundColor(.white)
+                Text("Your request will be saved on this device and automatically uploaded when you reconnect.")
+                    .font(.caption)
+                    .foregroundColor(.white.opacity(0.9))
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.orange, in: RoundedRectangle(cornerRadius: 12))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Offline mode. Your request will be saved and uploaded when internet returns.")
+    }
+
+    // MARK: - Asset Cards
+
     private func assetCard(_ asset: Asset) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             ThemedSectionHeader(title: "Asset", icon: "wrench.and.screwdriver.fill")
             VStack(spacing: 0) {
-                infoRow(icon: "tag.fill", label: "Name", value: asset.name)
+                infoRow(icon: "tag.fill",    label: "Name",     value: asset.name)
                 rowDivider()
-                infoRow(icon: "barcode", label: "Tag", value: asset.assetTag)
+                infoRow(icon: "barcode",     label: "Tag",      value: asset.assetTag)
                 rowDivider()
                 infoRow(icon: "folder.fill", label: "Category", value: asset.assetType)
             }
@@ -414,24 +453,33 @@ struct SubmitWorkRequestView: View {
         .appCard()
     }
 
-    // MARK: - Priority Card (unchanged)
+    private var noAssetCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ThemedSectionHeader(title: "General Request", icon: "exclamationmark.triangle")
+            Text(network.effectivelyConnected
+                 ? "No specific asset selected. The facility team will assign this to the correct asset."
+                 : "Asset details will be resolved when your request is uploaded online.")
+                .font(.subheadline)
+                .foregroundColor(AppTheme.textSecondary)
+        }
+        .padding(16)
+        .appCard()
+    }
+
+    // MARK: - Priority Card
+
     private var priorityCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             ThemedSectionHeader(title: "Priority", icon: "flag.fill")
-
             Picker("Priority", selection: $priority) {
                 ForEach(RequestPriority.allCases, id: \.self) { p in
                     Text(p.rawValue).tag(p)
                 }
             }
             .pickerStyle(.segmented)
-            .accessibilityLabel("Priority level")
-            .accessibilityHint("Select the urgency of this issue")
-
             HStack(spacing: 8) {
                 Image(systemName: priority.icon)
                     .foregroundColor(Color.priColor(priority))
-                    .accessibilityHidden(true)
                 Text(priorityDescription(priority))
                     .font(.caption)
                     .foregroundColor(AppTheme.textSecondary)
@@ -444,11 +492,11 @@ struct SubmitWorkRequestView: View {
         .appCard()
     }
 
-    // MARK: - Description Card (unchanged)
+    // MARK: - Description Card
+
     private var descriptionCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             ThemedSectionHeader(title: "Describe the Issue", icon: "text.alignleft")
-
             TextField(
                 "",
                 text: $description,
@@ -459,32 +507,21 @@ struct SubmitWorkRequestView: View {
             .foregroundColor(AppTheme.textPrimary)
             .lineLimit(4...8)
             .padding(14)
-            .background(
-                AppTheme.surface,
-                in: RoundedRectangle(cornerRadius: AppTheme.fieldRadius)
-            )
+            .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.fieldRadius))
             .overlay(
                 RoundedRectangle(cornerRadius: AppTheme.fieldRadius)
-                    .stroke(
-                        descriptionFocused ? AppTheme.primary : AppTheme.border,
-                        lineWidth: descriptionFocused ? 1.5 : 1
-                    )
+                    .stroke(descriptionFocused ? AppTheme.primary : AppTheme.border,
+                            lineWidth: descriptionFocused ? 1.5 : 1)
             )
             .focused($descriptionFocused)
             .accessibilityLabel("Issue description")
-            .accessibilityHint("Describe the maintenance problem in detail")
-
-            if description.isEmpty {
-                Label("Required field", systemImage: "info.circle")
-                    .font(.caption2)
-                    .foregroundColor(AppTheme.textTertiary)
-            }
         }
         .padding(16)
         .appCard()
     }
 
-    // MARK: - Photos Card (unchanged)
+    // MARK: - Photos Card
+
     private var photosCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
@@ -494,7 +531,6 @@ struct SubmitWorkRequestView: View {
                     .font(.caption.weight(.medium))
                     .foregroundColor(AppTheme.textTertiary)
             }
-
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 12) {
                     ForEach(images.indices, id: \.self) { i in
@@ -504,63 +540,42 @@ struct SubmitWorkRequestView: View {
                                 .scaledToFill()
                                 .frame(width: 100, height: 100)
                                 .clipShape(RoundedRectangle(cornerRadius: 10))
-                                .accessibilityLabel("Attached photo \(i + 1)")
-
                             Button {
                                 images.remove(at: i)
-                                UIAccessibility.post(
-                                    notification: .announcement,
-                                    argument: "Photo removed"
-                                )
                             } label: {
                                 Image(systemName: "xmark.circle.fill")
                                     .font(.title3)
                                     .foregroundStyle(.white, AppTheme.danger)
                             }
-                            .frame(
-                                width: AppTheme.minTouchTarget,
-                                height: AppTheme.minTouchTarget
-                            )
+                            .frame(width: AppTheme.minTouchTarget,
+                                   height: AppTheme.minTouchTarget)
                             .contentShape(Rectangle())
-                            .accessibilityLabel("Remove photo \(i + 1)")
                         }
                     }
-
                     if images.count < 2 {
                         Button { showImagePicker = true } label: {
                             VStack(spacing: 8) {
                                 Image(systemName: "plus.circle.fill")
                                     .font(.title2)
                                     .foregroundColor(AppTheme.primary)
-                                    .accessibilityHidden(true)
                                 Text("Add Photo")
                                     .font(.caption.weight(.medium))
                                     .foregroundColor(AppTheme.primary)
                             }
                             .frame(width: 100, height: 100)
-                            .background(
-                                AppTheme.primarySoft,
-                                in: RoundedRectangle(cornerRadius: 10)
-                            )
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 10)
-                                    .stroke(AppTheme.primary.opacity(0.3), lineWidth: 1)
-                            )
+                            .background(AppTheme.primarySoft,
+                                        in: RoundedRectangle(cornerRadius: 10))
                         }
                         .accessibilityLabel("Add photo")
-                        .accessibilityHint("Opens the photo library to attach an image")
                     }
                 }
                 .padding(.vertical, 4)
             }
-
-            if images.isEmpty {
-                Label(
-                    "Photos help technicians diagnose the issue faster",
-                    systemImage: "lightbulb"
-                )
-                .font(.caption)
-                .foregroundColor(AppTheme.textTertiary)
+            if !network.effectivelyConnected && !images.isEmpty {
+                Label("Photos will be uploaded when you reconnect.",
+                      systemImage: "arrow.up.circle")
+                    .font(.caption)
+                    .foregroundColor(.orange)
             }
         }
         .padding(16)
@@ -568,71 +583,43 @@ struct SubmitWorkRequestView: View {
     }
 
     // MARK: - Submit Button
+
     private var submitButton: some View {
-        ThemedPrimaryButton(
-            title: "Submit Request",
-            icon: "paperplane.fill",
+        let isOnline = network.effectivelyConnected
+        let label    = isOnline ? "Submit Request" : "Save for Later"
+        let icon     = isOnline ? "paperplane.fill" : "tray.and.arrow.down.fill"
+        let canSend  = !description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+
+        return ThemedPrimaryButton(
+            title: label,
+            icon:  icon,
             isLoading: vm.isLoading,
-            isEnabled: !description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            isEnabled: canSend
         ) {
             descriptionFocused = false
             Task {
-                await submitRequest()
+                await vm.submitWorkRequest(
+                    asset:       asset,
+                    description: description,
+                    priority:    priority,
+                    images:      images
+                )
             }
-        }
-        .accessibilityHint(
-            description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                ? "Please describe the issue first"
-                : "Submits this maintenance request to the facility team"
-        )
-    }
-    
-    // MARK: - Submit Logic with Error Handling
-    private func submitRequest() async {
-        // Show loading state
-        uploadError = nil
-        
-        // Validate description
-        let trimmedDescription = description.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmedDescription.isEmpty else {
-            uploadError = "Please describe the issue before submitting."
-            return
-        }
-        
-        // Submit with timeout
-        await vm.submitWorkRequest(
-            asset: asset,
-            description: trimmedDescription,
-            priority: priority,
-            images: images
-        )
-        
-        // Check if submission succeeded
-        if vm.showError {
-            uploadError = vm.errorMessage
         }
     }
 
     // MARK: - Helpers
+
     private func infoRow(icon: String, label: String, value: String) -> some View {
         HStack(spacing: 12) {
             Image(systemName: icon)
-                .font(.caption)
-                .foregroundColor(AppTheme.primary)
-                .frame(width: 22)
-                .accessibilityHidden(true)
-            Text(label)
-                .font(.caption)
-                .foregroundColor(AppTheme.textSecondary)
+                .font(.caption).foregroundColor(AppTheme.primary).frame(width: 22)
+            Text(label).font(.caption).foregroundColor(AppTheme.textSecondary)
             Spacer()
-            Text(value)
-                .font(.subheadline.weight(.medium))
-                .foregroundColor(AppTheme.textPrimary)
-                .lineLimit(1)
+            Text(value).font(.subheadline.weight(.medium))
+                .foregroundColor(AppTheme.textPrimary).lineLimit(1)
         }
         .padding(.vertical, 10)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(label): \(value)")
     }
 
     private func rowDivider() -> some View {

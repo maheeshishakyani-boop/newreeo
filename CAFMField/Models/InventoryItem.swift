@@ -1,16 +1,3 @@
-//
-//  InventoryItem.swift
-//  CAFMField
-//
-//  Created by maheeshi on 18/01/1405 AP.
-//
-
-//
-//  InventoryItem.swift
-//  CAFMField
-//
-//  Location: Models/InventoryItem.swift
-//
 
 import Foundation
 import FirebaseFirestore

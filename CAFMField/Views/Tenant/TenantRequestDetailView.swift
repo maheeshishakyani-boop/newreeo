@@ -1,11 +1,4 @@
-//
-//  TenantRequestDetailView.swift
-//  CAFMField
-//
-//  Created by maheeshi on 2026-05-08.
-//
 
-// Views/Tenant/TenantRequestDetailView.swift
 
 import SwiftUI
 import FirebaseFirestore

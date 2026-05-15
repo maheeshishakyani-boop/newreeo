@@ -1,9 +1,3 @@
-//
-//  Boundary.swift
-//  CAFMField
-//
-//  Created by COBSC242-046 on 2026-04-03.
-//
 
 import Foundation
 import FirebaseFirestore

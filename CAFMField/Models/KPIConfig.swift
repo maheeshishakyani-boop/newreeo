@@ -1,16 +1,3 @@
-//
-//  KPIConfig.swift
-//  CAFMField
-//
-//  Created by maheeshi on 18/01/1405 AP.
-//
-
-//
-//  KPIConfig.swift
-//  CAFMField
-//
-//  Location: Models/KPIConfig.swift
-//
 
 import Foundation
 import FirebaseFirestore
